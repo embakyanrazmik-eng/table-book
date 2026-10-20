@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff Bookings</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
+      <nav><a href="index.html">Guest page</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card narrow" id="login">
+      <h2>Staff sign-in</h2>
+      <form id="pin-form" class="row">
+        <label>PIN
+          <input type="password" id="pin" inputmode="numeric" required autocomplete="off">
+        </label>
+        <button type="submit" class="btn">Open</button>
+      </form>
+      <p class="error hidden" id="pin-error">Wrong PIN.</p>
+    </section>
+
+    <div id="dashboard" class="hidden">
+      <section class="card">
+        <div class="row between">
+          <div class="row">
+            <button type="button" class="btn ghost" id="prev-day" aria-label="Previous day">&larr;</button>
+            <label>Date <input type="date" id="admin-date"></label>
+            <button type="button" class="btn ghost" id="next-day" aria-label="Next day">&rarr;</button>
+            <button type="button" class="btn ghost" id="today">Today</button>
+          </div>
+          <div class="stats" id="stats"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Floor timeline</h2>
+        <div class="timeline-scroll"><div id="timeline" class="timeline"></div></div>
+      </section>
+
+      <section class="card">
+        <h2>Bookings</h2>
+        <div class="table-scroll">
+          <table class="list">
+            <thead>
+              <tr><th>Time</th><th>Ref</th><th>Name</th><th>Guests</th><th>Table</th><th>Contact</th><th>Notes</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="muted" id="empty">No bookings for this day.</p>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/availability.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
