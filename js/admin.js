@@ -1,6 +1,6 @@
 // Staff page: day view of bookings, floor timeline, seat/cancel actions.
 (function () {
-  const { $, esc, formatDate } = TB.ui;
+  const { $, esc, formatDate, statusLabel } = TB.ui;
   const av = TB.availability;
   const cfg = TB.config;
 
@@ -46,8 +46,8 @@
     const covers = active.reduce((n, b) => n + b.partySize, 0);
 
     $("stats").innerHTML =
-      "<span><strong>" + active.length + "</strong> bookings</span>" +
-      "<span><strong>" + covers + "</strong> covers</span>" +
+      "<span><strong>" + active.length + "</strong> ամրագրում</span>" +
+      "<span><strong>" + covers + "</strong> հյուր</span>" +
       "<span>" + esc(formatDate(date)) + "</span>";
 
     renderRows(all);
@@ -65,7 +65,7 @@
       "<td>" + esc(b.tableId) + "</td>" +
       '<td class="small">' + esc(b.phone) + "<br>" + esc(b.email) + "</td>" +
       '<td class="small">' + esc(b.notes || "") + "</td>" +
-      '<td><span class="badge ' + esc(b.status) + '">' + esc(b.status) + "</span></td>" +
+      '<td><span class="badge ' + esc(b.status) + '">' + esc(statusLabel(b.status)) + "</span></td>" +
       '<td class="nowrap">' + actions(b) + "</td>" +
       "</tr>"
     ).join("");
@@ -73,7 +73,7 @@
     $("rows").querySelectorAll("button[data-ref]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const { ref, status } = btn.dataset;
-        if (status === "cancelled" && !confirm("Cancel booking " + ref + "?")) return;
+        if (status === "cancelled" && !confirm("Չեղարկե՞լ " + ref + " ամրագրումը։")) return;
         TB.store.update(ref, { status });
         render();
       });
@@ -83,8 +83,8 @@
   function actions(b) {
     const btn = (status, label, cls) =>
       '<button type="button" class="btn small ' + cls + '" data-ref="' + esc(b.ref) + '" data-status="' + status + '">' + label + "</button>";
-    if (b.status === "confirmed") return btn("seated", "Seat", "") + " " + btn("cancelled", "Cancel", "danger");
-    if (b.status === "seated") return btn("confirmed", "Undo", "ghost");
+    if (b.status === "confirmed") return btn("seated", "Ժամանել է", "") + " " + btn("cancelled", "Չեղարկել", "danger");
+    if (b.status === "seated") return btn("confirmed", "Հետ", "ghost");
     return "";
   }
 
@@ -92,7 +92,7 @@
     const el = $("timeline");
     const times = av.startTimes(date);
     if (times.length === 0) {
-      el.innerHTML = '<p class="muted">Closed on this day.</p>';
+      el.innerHTML = '<p class="muted">Այս օրը փակ ենք։</p>';
       return;
     }
     const start = times[0];
@@ -113,7 +113,7 @@
           (cfg.slotDurationMin / span) * 100 + '%" title="' + esc(b.time + " " + b.name + " (" + b.partySize + ")") + '">' +
           esc(b.time) + " " + esc(b.name) + " · " + b.partySize + "</div>";
       }).join("");
-      html += '<div class="tl-row"><div class="tl-label">' + esc(t.id) + ' <span class="muted small">' + t.seats + " · " + esc(t.area) +
+      html += '<div class="tl-row"><div class="tl-label">' + esc(t.id) + ' <span class="muted small">' + t.seats + " տեղ · " + esc(t.area) +
         '</span></div><div class="tl-track">' + blocks + "</div></div>";
     }
     el.innerHTML = html;

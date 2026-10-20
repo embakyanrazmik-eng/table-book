@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="hy">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Book a Table</title>
+  <title>Սեղանի ամրագրում</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -11,83 +11,83 @@
     <div class="wrap">
       <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
       <nav>
-        <a href="#manage">Manage booking</a>
-        <a href="admin.html">Staff</a>
+        <a href="#manage">Իմ ամրագրումը</a>
+        <a href="admin.html">Աշխատակազմ</a>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
     <section class="hero">
-      <h1>Reserve your table</h1>
-      <p>Pick a day, tell us how many are coming, and choose a time.</p>
+      <h1>Ամրագրեք սեղան</h1>
+      <p>Ընտրեք օրը, նշեք հյուրերի քանակը և ընտրեք ժամը։</p>
     </section>
 
     <section class="card" id="booking">
       <form id="search-form" class="row">
-        <label>Date
+        <label>Ամսաթիվ
           <input type="date" id="date" required>
         </label>
-        <label>Guests
+        <label>Հյուրեր
           <select id="party"></select>
         </label>
       </form>
 
       <div id="slots-area">
-        <h2 class="step-title">Available times</h2>
+        <h2 class="step-title">Ազատ ժամեր</h2>
         <p class="muted" id="slots-msg"></p>
         <div class="slots" id="slots"></div>
       </div>
 
       <form id="details-form" class="hidden" autocomplete="on">
-        <h2 class="step-title">Your details</h2>
+        <h2 class="step-title">Ձեր տվյալները</h2>
         <p class="summary" id="summary"></p>
         <div class="grid">
-          <label>Name
+          <label>Անուն
             <input type="text" id="name" name="name" required maxlength="80">
           </label>
-          <label>Phone
+          <label>Հեռախոս
             <input type="tel" id="phone" name="tel" required pattern="[0-9+()\-\s]{6,20}">
           </label>
-          <label class="full">Email
+          <label class="full">Էլ. փոստ
             <input type="email" id="email" name="email" required>
           </label>
-          <label class="full"><span>Special requests <span class="muted">(optional)</span></span>
-            <textarea id="notes" rows="3" maxlength="300" placeholder="Allergies, high chair, occasion..."></textarea>
+          <label class="full"><span>Հատուկ ցանկություններ <span class="muted">(ըստ ցանկության)</span></span>
+            <textarea id="notes" rows="3" maxlength="300" placeholder="Ալերգիաներ, մանկական աթոռ, առիթ..."></textarea>
           </label>
         </div>
         <div class="actions">
-          <button type="button" class="btn ghost" id="back-btn">Change time</button>
-          <button type="submit" class="btn">Confirm booking</button>
+          <button type="button" class="btn ghost" id="back-btn">Փոխել ժամը</button>
+          <button type="submit" class="btn">Հաստատել ամրագրումը</button>
         </div>
       </form>
 
       <div id="confirmation" class="hidden confirmation">
         <div class="tick" aria-hidden="true">&#10003;</div>
-        <h2>You're booked!</h2>
+        <h2>Ամրագրումը հաստատված է։</h2>
         <p id="confirm-text"></p>
-        <p>Your reference: <strong class="ref" id="confirm-ref"></strong></p>
-        <p class="muted">Keep this reference to change or cancel your booking.</p>
-        <button type="button" class="btn" id="new-btn">Make another booking</button>
+        <p>Ձեր ամրագրման կոդը՝ <strong class="ref" id="confirm-ref"></strong></p>
+        <p class="muted">Պահեք այս կոդը՝ ամրագրումը փոխելու կամ չեղարկելու համար։</p>
+        <button type="button" class="btn" id="new-btn">Նոր ամրագրում</button>
       </div>
     </section>
 
     <section class="card" id="manage">
-      <h2>Manage a booking</h2>
+      <h2>Ամրագրման կառավարում</h2>
       <form id="lookup-form" class="row">
-        <label>Reference
-          <input type="text" id="lookup-ref" required maxlength="6" placeholder="e.g. K7Q2MX" class="upper">
+        <label>Ամրագրման կոդ
+          <input type="text" id="lookup-ref" required maxlength="6" placeholder="օր.՝ K7Q2MX" class="upper">
         </label>
-        <label>Email
+        <label>Էլ. փոստ
           <input type="email" id="lookup-email" required>
         </label>
-        <button type="submit" class="btn">Find</button>
+        <button type="submit" class="btn">Գտնել</button>
       </form>
       <div id="lookup-result"></div>
     </section>
   </main>
 
-  <footer class="wrap muted small">Opening hours and tables are set in <code>js/config.js</code>.</footer>
+  <footer class="wrap muted small">Աշխատանքային ժամերը և սեղանները կարգավորվում են <code>js/config.js</code> ֆայլում։</footer>
 
   <script src="js/config.js"></script>
   <script src="js/store.js"></script>

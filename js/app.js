@@ -1,6 +1,6 @@
 // Guest booking page.
 (function () {
-  const { $, esc, formatDate, guests } = TB.ui;
+  const { $, esc, formatDate, guests, statusLabel } = TB.ui;
   const av = TB.availability;
   const cfg = TB.config;
 
@@ -8,7 +8,7 @@
 
   function init() {
     $("brand").textContent = cfg.restaurantName;
-    document.title = "Book a Table · " + cfg.restaurantName;
+    document.title = "Սեղանի ամրագրում · " + cfg.restaurantName;
 
     const today = new Date();
     const max = new Date();
@@ -43,22 +43,22 @@
     selectedTime = null;
 
     if (!date || date < $("date").min || date > $("date").max) {
-      $("slots-msg").textContent = "Please choose a date within the next " + cfg.maxDaysAhead + " days.";
+      $("slots-msg").textContent = "Խնդրում ենք ընտրել ամսաթիվ առաջիկա " + cfg.maxDaysAhead + " օրվա ընթացքում։";
       return;
     }
 
     const slots = av.slots(date, partySize());
     if (slots.length === 0) {
-      $("slots-msg").textContent = "We're closed on " + formatDate(date) + ". Please pick another day.";
+      $("slots-msg").textContent = formatDate(date) + "՝ մենք փակ ենք։ Խնդրում ենք ընտրել այլ օր։";
       return;
     }
     const open = slots.filter((s) => s.available).length;
     if (open) {
       $("slots-msg").textContent = formatDate(date) + " · " + guests(partySize());
     } else if (slots.every((s) => s.past)) {
-      $("slots-msg").textContent = "There are no more times left today. Please pick another day.";
+      $("slots-msg").textContent = "Այսօր ազատ ժամեր այլևս չկան։ Խնդրում ենք ընտրել այլ օր։";
     } else {
-      $("slots-msg").textContent = "Sorry, we're fully booked for " + guests(partySize()) + " on " + formatDate(date) + ".";
+      $("slots-msg").textContent = "Ցավոք, այս օրը " + guests(partySize()) + "ի համար ազատ սեղան չկա։";
     }
 
     for (const s of slots) {
@@ -74,7 +74,7 @@
 
   function chooseTime(time) {
     selectedTime = time;
-    $("summary").textContent = formatDate($("date").value) + " at " + time + " · " + guests(partySize());
+    $("summary").textContent = formatDate($("date").value) + ", ժամը " + time + " · " + guests(partySize());
     $("slots-area").classList.add("hidden");
     $("search-form").classList.add("hidden");
     $("details-form").classList.remove("hidden");
@@ -95,7 +95,7 @@
     // Check again in case the slot was taken since the list was drawn.
     const table = av.findTable(date, selectedTime, size);
     if (!table) {
-      alert("Sorry, that time has just been taken. Please pick another.");
+      alert("Ցավոք, այդ ժամն արդեն զբաղված է։ Խնդրում ենք ընտրել այլ ժամ։");
       showSlots();
       renderSlots();
       return;
@@ -114,8 +114,8 @@
     $("details-form").reset();
     $("details-form").classList.add("hidden");
     $("confirm-text").textContent =
-      "Thanks " + booking.name + ", we'll see you on " + formatDate(booking.date) +
-      " at " + booking.time + " for " + guests(booking.partySize) + ".";
+      "Շնորհակալություն, " + booking.name + "։ Սպասում ենք ձեզ " + formatDate(booking.date) +
+      ", ժամը " + booking.time + "-ին (" + guests(booking.partySize) + ")։";
     $("confirm-ref").textContent = booking.ref;
     $("confirmation").classList.remove("hidden");
   }
@@ -125,21 +125,21 @@
     const out = $("lookup-result");
     const b = TB.store.get($("lookup-ref").value.trim());
     if (!b || b.email !== $("lookup-email").value.trim().toLowerCase()) {
-      out.innerHTML = '<p class="error">No booking found with that reference and email.</p>';
+      out.innerHTML = '<p class="error">Այս կոդով և էլ. փոստով ամրագրում չի գտնվել։</p>';
       return;
     }
     const cancelled = b.status === "cancelled";
     out.innerHTML =
       '<div class="booking-box">' +
-      "<p><strong>" + esc(formatDate(b.date)) + " at " + esc(b.time) + "</strong> · " + guests(b.partySize) + "</p>" +
-      "<p>Name: " + esc(b.name) + "</p>" +
-      (b.notes ? "<p>Notes: " + esc(b.notes) + "</p>" : "") +
-      '<p>Status: <span class="badge ' + esc(b.status) + '">' + esc(b.status) + "</span></p>" +
-      (cancelled ? "" : '<button type="button" class="btn danger" id="cancel-btn">Cancel booking</button>') +
+      "<p><strong>" + esc(formatDate(b.date)) + ", ժամը " + esc(b.time) + "</strong> · " + guests(b.partySize) + "</p>" +
+      "<p>Անուն՝ " + esc(b.name) + "</p>" +
+      (b.notes ? "<p>Նշումներ՝ " + esc(b.notes) + "</p>" : "") +
+      '<p>Կարգավիճակ՝ <span class="badge ' + esc(b.status) + '">' + esc(statusLabel(b.status)) + "</span></p>" +
+      (cancelled ? "" : '<button type="button" class="btn danger" id="cancel-btn">Չեղարկել ամրագրումը</button>') +
       "</div>";
     if (!cancelled) {
       $("cancel-btn").addEventListener("click", () => {
-        if (!confirm("Cancel this booking?")) return;
+        if (!confirm("Չեղարկե՞լ այս ամրագրումը։")) return;
         TB.store.update(b.ref, { status: "cancelled" });
         lookup(e);
         renderSlots();

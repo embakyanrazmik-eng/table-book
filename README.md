@@ -1,6 +1,6 @@
 # Table & Book
 
-A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build step and no dependencies.
+A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build step and no dependencies. The interface is in Armenian.
 
 ## Features
 
