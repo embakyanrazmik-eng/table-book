@@ -1,46 +1,98 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="hy">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Բարև աշխարհ</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    body {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: "Segoe UI", Arial, sans-serif;
-      background: linear-gradient(135deg, #d90012 0%, #0033a0 100%);
-      color: #fff;
-      text-align: center;
-      padding: 16px;
-    }
-
-    .card {
-      background: rgba(0, 0, 0, 0.35);
-      padding: 48px 40px;
-      border-radius: 20px;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-    }
-
-    h1 {
-      font-size: clamp(2.5rem, 8vw, 5rem);
-      margin-bottom: 12px;
-    }
-
-    p {
-      font-size: 1.2rem;
-      opacity: 0.9;
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Սեղանի ամրագրում</title>
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <div class="card">
-    <h1>Բարև աշխարհ 👋</h1>
-    <p>Hello, World!</p>
-  </div>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
+      <nav>
+        <a href="#manage">Իմ ամրագրումը</a>
+        <a href="admin.html">Աշխատակազմ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Ամրագրեք սեղան</h1>
+      <p>Ընտրեք օրը, նշեք հյուրերի քանակը և ընտրեք ժամը։</p>
+    </section>
+
+    <section class="card" id="booking">
+      <form id="search-form" class="row">
+        <label>Ամսաթիվ
+          <input type="date" id="date" required>
+        </label>
+        <label>Հյուրեր
+          <select id="party"></select>
+        </label>
+      </form>
+
+      <div id="slots-area">
+        <h2 class="step-title">Ազատ ժամեր</h2>
+        <p class="muted" id="slots-msg"></p>
+        <div class="slots" id="slots"></div>
+      </div>
+
+      <form id="details-form" class="hidden" autocomplete="on">
+        <h2 class="step-title">Ձեր տվյալները</h2>
+        <p class="summary" id="summary"></p>
+        <div class="grid">
+          <label>Անուն
+            <input type="text" id="name" name="name" required maxlength="80">
+          </label>
+          <label>Հեռախոս
+            <input type="tel" id="phone" name="tel" required pattern="[0-9+()\-\s]{6,20}">
+          </label>
+          <label class="full">Էլ. փոստ
+            <input type="email" id="email" name="email" required>
+          </label>
+          <label class="full"><span>Հատուկ ցանկություններ <span class="muted">(ըստ ցանկության)</span></span>
+            <textarea id="notes" rows="3" maxlength="300" placeholder="Ալերգիաներ, մանկական աթոռ, առիթ..."></textarea>
+          </label>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn ghost" id="back-btn">Փոխել ժամը</button>
+          <button type="submit" class="btn">Հաստատել ամրագրումը</button>
+        </div>
+      </form>
+
+      <div id="confirmation" class="hidden confirmation">
+        <div class="tick" aria-hidden="true">&#10003;</div>
+        <h2>Ամրագրումը հաստատված է։</h2>
+        <p id="confirm-text"></p>
+        <p>Ձեր ամրագրման կոդը՝ <strong class="ref" id="confirm-ref"></strong></p>
+        <p class="muted">Պահեք այս կոդը՝ ամրագրումը փոխելու կամ չեղարկելու համար։</p>
+        <button type="button" class="btn" id="new-btn">Նոր ամրագրում</button>
+      </div>
+    </section>
+
+    <section class="card" id="manage">
+      <h2>Ամրագրման կառավարում</h2>
+      <form id="lookup-form" class="row">
+        <label>Ամրագրման կոդ
+          <input type="text" id="lookup-ref" required maxlength="6" placeholder="օր.՝ K7Q2MX" class="upper">
+        </label>
+        <label>Էլ. փոստ
+          <input type="email" id="lookup-email" required>
+        </label>
+        <button type="submit" class="btn">Գտնել</button>
+      </form>
+      <div id="lookup-result"></div>
+    </section>
+  </main>
+
+  <footer class="wrap muted small">Աշխատանքային ժամերը և սեղանները կարգավորվում են <code>js/config.js</code> ֆայլում։</footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/availability.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
