@@ -1,9 +1,10 @@
 -- Table & Book database. Run once in Supabase: SQL Editor -> New query -> paste -> Run.
 -- Safe to run again after changes.
 --
--- Guests (not signed in) never read the bookings table directly. They go through
--- the functions below, which only reveal busy tables, or a booking whose code AND
--- email they already know. Staff sign in and can read and update every booking.
+-- Guests who are not signed in never read the bookings table directly. They go
+-- through the functions below, which only reveal busy tables, or a booking whose
+-- code AND email they already know. Guests who signed in with an email link see
+-- the bookings made with that email. Staff can read and update every booking.
 
 create table if not exists public.bookings (
   ref        text primary key,
@@ -42,6 +43,11 @@ create policy "staff read bookings" on public.bookings
 drop policy if exists "staff update bookings" on public.bookings;
 create policy "staff update bookings" on public.bookings
   for update to authenticated using (public.is_staff()) with check (public.is_staff());
+
+-- The email is verified by the sign-in link, so it is safe to match on.
+drop policy if exists "guest read own bookings" on public.bookings;
+create policy "guest read own bookings" on public.bookings
+  for select to authenticated using (email = lower(coalesce(auth.jwt() ->> 'email', '')));
 
 -- Tables already held on a day, without any guest details.
 create or replace function public.taken_slots(p_day date)

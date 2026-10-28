@@ -31,8 +31,101 @@
     $("back-btn").addEventListener("click", showSlots);
     $("new-btn").addEventListener("click", () => { showSlots(); renderSlots(); });
     $("lookup-form").addEventListener("submit", lookup);
+    $("signin-form").addEventListener("submit", sendSignInLink);
+    $("guest-signout").addEventListener("click", async () => {
+      if ($("email").value === $("guest-email").textContent) $("email").value = "";
+      await TB.store.guestSignOut();
+      renderAccount();
+    });
 
     renderSlots();
+    renderAccount();
+  }
+
+  async function sendSignInLink(e) {
+    e.preventDefault();
+    const email = $("signin-email").value.trim();
+    const btn = $("signin-form").querySelector("button");
+    btn.disabled = true;
+    $("signin-msg").className = "";
+    try {
+      const { instant } = await TB.store.sendSignInLink(email);
+      if (instant) {
+        renderAccount();
+      } else {
+        $("signin-msg").className = "notice";
+        $("signin-msg").textContent = "Մուտքի հղումն ուղարկվեց " + email + " հասցեին։ Բացեք նամակը և սեղմեք հղման վրա։";
+      }
+    } catch (err) {
+      console.error(err);
+      $("signin-msg").className = "error";
+      $("signin-msg").textContent = "Չհաջողվեց ուղարկել նամակը։ Ստուգեք էլ. փոստը կամ փորձեք մի քանի րոպե հետո։";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function renderAccount() {
+    let email;
+    try {
+      email = await TB.store.guestEmail();
+    } catch (err) {
+      email = null;
+    }
+    $("signed-out").classList.toggle("hidden", !!email);
+    $("signed-in").classList.toggle("hidden", !email);
+    if (!email) return;
+
+    $("guest-email").textContent = email;
+    // Save the guest retyping their address when booking.
+    if (!$("email").value) $("email").value = email;
+
+    const box = $("my-bookings");
+    let list;
+    try {
+      list = await TB.store.myBookings();
+    } catch (err) {
+      box.innerHTML = '<p class="error">' + esc(NETWORK_ERROR) + "</p>";
+      return;
+    }
+    if (list.length === 0) {
+      box.innerHTML = '<p class="muted">Այս էլ. փոստով ամրագրումներ դեռ չկան։</p>';
+      return;
+    }
+
+    const today = av.isoDate(new Date());
+    const key = (b) => b.date + " " + b.time;
+    const isUpcoming = (b) => b.date >= today && b.status !== "cancelled";
+    const upcoming = list.filter(isUpcoming).sort((a, b) => key(a).localeCompare(key(b)));
+    const past = list.filter((b) => !isUpcoming(b)).sort((a, b) => key(b).localeCompare(key(a)));
+
+    const item = (b) =>
+      '<div class="booking-box">' +
+      "<p><strong>" + esc(formatDate(b.date)) + ", ժամը " + esc(b.time) + "</strong> · " + guests(b.partySize) + "</p>" +
+      '<p class="small muted">Կոդ՝ <span class="mono">' + esc(b.ref) + "</span>" + (b.notes ? " · " + esc(b.notes) : "") + "</p>" +
+      '<p><span class="badge ' + esc(b.status) + '">' + esc(statusLabel(b.status)) + "</span></p>" +
+      (b.status === "confirmed" && b.date >= today
+        ? '<button type="button" class="btn danger small" data-cancel="' + esc(b.ref) + '">Չեղարկել</button>'
+        : "") +
+      "</div>";
+
+    box.innerHTML =
+      (upcoming.length ? '<h3 class="step-title">Առաջիկա</h3>' + upcoming.map(item).join("") : "") +
+      (past.length ? '<h3 class="step-title">Անցած և չեղարկված</h3>' + past.map(item).join("") : "");
+
+    box.querySelectorAll("button[data-cancel]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Չեղարկե՞լ այս ամրագրումը։")) return;
+        btn.disabled = true;
+        try {
+          await TB.store.cancel(btn.dataset.cancel, email);
+        } catch (err) {
+          alert(NETWORK_ERROR);
+        }
+        renderAccount();
+        renderSlots();
+      });
+    });
   }
 
   function partySize() {
@@ -154,6 +247,7 @@
       ", ժամը " + booking.time + "-ին (" + guests(booking.partySize) + ")։";
     $("confirm-ref").textContent = booking.ref;
     $("confirmation").classList.remove("hidden");
+    renderAccount();
   }
 
   async function lookup(e) {

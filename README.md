@@ -8,6 +8,7 @@ A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build 
 - Pick a date and party size and see which start times are free
 - Book with name, phone, email and special requests; get a 6-character reference
 - Look up a booking by reference + email and cancel it
+- Sign in with an emailed link to see and cancel all their bookings (Supabase mode; instant without a link in local mode)
 
 **Staff** (`admin.html`, email + password sign-in; PIN when Supabase isn't set up)
 - Day view with booking count and covers

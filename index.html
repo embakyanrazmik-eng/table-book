@@ -11,7 +11,7 @@
     <div class="wrap">
       <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
       <nav>
-        <a href="#manage">Իմ ամրագրումը</a>
+        <a href="#account">Իմ ամրագրումները</a>
         <a href="admin.html">Աշխատակազմ</a>
       </nav>
     </div>
@@ -72,8 +72,29 @@
       </div>
     </section>
 
+    <section class="card" id="account">
+      <h2>Իմ ամրագրումները</h2>
+      <div id="signed-out">
+        <p class="muted">Մուտք գործեք էլ. փոստով՝ ձեր բոլոր ամրագրումները տեսնելու և կառավարելու համար։</p>
+        <form id="signin-form" class="row">
+          <label>Էլ. փոստ
+            <input type="email" id="signin-email" required autocomplete="email">
+          </label>
+          <button type="submit" class="btn">Ստանալ մուտքի հղումը</button>
+        </form>
+        <p id="signin-msg"></p>
+      </div>
+      <div id="signed-in" class="hidden">
+        <div class="row between">
+          <p>Դուք մուտք եք գործել որպես <strong id="guest-email"></strong></p>
+          <button type="button" class="btn ghost small" id="guest-signout">Ելք</button>
+        </div>
+        <div id="my-bookings"></div>
+      </div>
+    </section>
+
     <section class="card" id="manage">
-      <h2>Ամրագրման կառավարում</h2>
+      <h2>Գտնել ամրագրումը կոդով</h2>
       <form id="lookup-form" class="row">
         <label>Ամրագրման կոդ
           <input type="text" id="lookup-ref" required maxlength="6" placeholder="օր.՝ K7Q2MX" class="upper">

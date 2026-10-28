@@ -145,6 +145,9 @@ input:focus, select:focus, textarea:focus, .slot:focus-visible, .btn:focus-visib
 .mono { font-family: ui-monospace, Consolas, monospace; }
 .nowrap { white-space: nowrap; }
 .error { color: var(--danger); }
+.notice { color: var(--ok); background: var(--ok-soft); padding: 10px 14px; border-radius: 8px; }
+#account .booking-box { margin-top: 10px; }
+#account .booking-box .btn { margin-top: 6px; }
 .hidden { display: none !important; }
 footer { padding: 8px 16px 32px; }
 

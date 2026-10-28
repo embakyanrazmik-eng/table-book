@@ -13,6 +13,7 @@ TB.store = (function () {
   function localBackend() {
     const KEY = "tablebook.bookings.v1";
     const SESSION = "tablebook.staff";
+    const GUEST = "tablebook.guest";
 
     function readAll() {
       try {
@@ -91,6 +92,21 @@ TB.store = (function () {
       async signOut() {
         sessionStorage.removeItem(SESSION);
       },
+      // Local mode can't send email, so guest sign-in happens at once without a link.
+      async sendSignInLink(email) {
+        sessionStorage.setItem(GUEST, email.trim().toLowerCase());
+        return { instant: true };
+      },
+      async guestEmail() {
+        return sessionStorage.getItem(GUEST);
+      },
+      async myBookings() {
+        const email = sessionStorage.getItem(GUEST);
+        return email ? readAll().filter((b) => b.email === email) : [];
+      },
+      async guestSignOut() {
+        sessionStorage.removeItem(GUEST);
+      },
     };
   }
 
@@ -166,6 +182,26 @@ TB.store = (function () {
         return !!ok;
       },
       async signOut() {
+        await db.auth.signOut();
+      },
+      // Emails the guest a one-time sign-in link that brings them back to this page.
+      async sendSignInLink(email) {
+        const back = location.protocol.startsWith("http") ? location.origin + location.pathname : undefined;
+        check(await db.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: back } }));
+        return { instant: false };
+      },
+      async guestEmail() {
+        const { data } = await db.auth.getSession();
+        return data.session ? data.session.user.email.toLowerCase() : null;
+      },
+      // Database rules only return rows whose email matches the signed-in guest.
+      async myBookings() {
+        const { data } = await db.auth.getSession();
+        if (!data.session) return [];
+        const email = data.session.user.email.toLowerCase();
+        return check(await db.from("bookings").select("*").eq("email", email)).map(fromRow);
+      },
+      async guestSignOut() {
         await db.auth.signOut();
       },
     };
