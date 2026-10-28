@@ -4,30 +4,67 @@
   const av = TB.availability;
   const cfg = TB.config;
 
-  function init() {
+  const local = TB.store.mode === "local";
+  // How often the shared database is re-read, so bookings from other devices show up.
+  const REFRESH_MS = 30000;
+
+  async function init() {
     $("brand").textContent = cfg.restaurantName;
-    $("pin-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      if ($("pin").value === cfg.adminPin) {
-        sessionStorage.setItem("tablebook.staff", "1");
-        open();
-      } else {
-        $("pin-error").classList.remove("hidden");
-      }
-    });
-    if (sessionStorage.getItem("tablebook.staff") === "1") open();
+    if (local) {
+      // Without Supabase there are no accounts, just the PIN from config.js.
+      $("email-label").classList.add("hidden");
+      $("password-label").textContent = "PIN կոդ";
+    } else {
+      $("staff-email").required = true;
+    }
+    $("pin-form").addEventListener("submit", signIn);
+    try {
+      if (await TB.store.isSignedIn()) open();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function signIn(e) {
+    e.preventDefault();
+    const btn = $("pin-form").querySelector('button[type="submit"]');
+    btn.disabled = true;
+    let ok = false;
+    let message = local ? "Սխալ PIN կոդ։" : "Սխալ էլ. փոստ կամ գաղտնաբառ, կամ այս հաշիվը աշխատակազմի ցուցակում չէ։";
+    try {
+      ok = await TB.store.signIn($("staff-email").value.trim(), $("pin").value);
+    } catch (err) {
+      message = "Կապի սխալ։ Ստուգեք ինտերնետը և նորից փորձեք։";
+    }
+    btn.disabled = false;
+    if (ok) {
+      $("pin").value = "";
+      open();
+    } else {
+      $("pin-error").textContent = message;
+      $("pin-error").classList.remove("hidden");
+    }
   }
 
   function open() {
     $("login").classList.add("hidden");
+    $("pin-error").classList.add("hidden");
     $("dashboard").classList.remove("hidden");
     $("admin-date").value = av.isoDate(new Date());
     $("admin-date").addEventListener("change", render);
     $("prev-day").addEventListener("click", () => shift(-1));
     $("next-day").addEventListener("click", () => shift(1));
     $("today").addEventListener("click", () => { $("admin-date").value = av.isoDate(new Date()); render(); });
-    // Pick up bookings made in another tab.
-    window.addEventListener("storage", render);
+    $("sign-out").addEventListener("click", async () => {
+      await TB.store.signOut();
+      location.reload();
+    });
+    if (local) {
+      // Pick up bookings made in another tab.
+      window.addEventListener("storage", render);
+    } else {
+      setInterval(() => { if (!document.hidden) render(); }, REFRESH_MS);
+    }
     render();
   }
 
@@ -38,10 +75,23 @@
     render();
   }
 
-  function render() {
+  // Bumped on every render so a slow response for an old date can't overwrite a newer one.
+  let renderId = 0;
+
+  async function render() {
+    const id = ++renderId;
     const date = $("admin-date").value;
     if (!date) return;
-    const all = TB.store.list().filter((b) => b.date === date).sort((a, b) => a.time.localeCompare(b.time));
+    let all;
+    try {
+      all = await TB.store.listForDate(date);
+    } catch (err) {
+      console.error(err);
+      if (id === renderId) $("stats").textContent = "Կապի սխալ։ Ստուգեք ինտերնետը։";
+      return;
+    }
+    if (id !== renderId) return;
+    all.sort((a, b) => a.time.localeCompare(b.time));
     const active = all.filter((b) => b.status !== "cancelled");
     const covers = active.reduce((n, b) => n + b.partySize, 0);
 
@@ -71,10 +121,16 @@
     ).join("");
 
     $("rows").querySelectorAll("button[data-ref]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const { ref, status } = btn.dataset;
         if (status === "cancelled" && !confirm("Չեղարկե՞լ " + ref + " ամրագրումը։")) return;
-        TB.store.update(ref, { status });
+        btn.disabled = true;
+        try {
+          await TB.store.setStatus(ref, status);
+        } catch (err) {
+          console.error(err);
+          alert("Կապի սխալ։ Ստուգեք ինտերնետը և նորից փորձեք։");
+        }
         render();
       });
     });

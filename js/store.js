@@ -1,57 +1,182 @@
-// Booking storage. Everything else talks to TB.store only, so swapping
-// localStorage for a server API means rewriting just this file.
+// Booking storage. Everything else talks to TB.store only.
+// With supabaseUrl/supabaseAnonKey set in config.js, bookings live in the shared
+// Supabase database; otherwise they stay in this browser's localStorage.
+// Every method returns a Promise so both backends look the same to callers.
 window.TB = window.TB || {};
 
 TB.store = (function () {
-  const KEY = "tablebook.bookings.v1";
+  const cfg = TB.config;
 
-  function readAll() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch (e) {
-      return [];
+  // Error thrown when the chosen table was taken by someone else meanwhile.
+  class SlotTakenError extends Error {}
+
+  function localBackend() {
+    const KEY = "tablebook.bookings.v1";
+    const SESSION = "tablebook.staff";
+
+    function readAll() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
     }
-  }
 
-  function writeAll(bookings) {
-    localStorage.setItem(KEY, JSON.stringify(bookings));
-  }
+    function writeAll(bookings) {
+      localStorage.setItem(KEY, JSON.stringify(bookings));
+    }
 
-  function newRef() {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let ref = "";
-    for (let i = 0; i < 6; i++) ref += chars[Math.floor(Math.random() * chars.length)];
-    return ref;
-  }
-
-  return {
-    list() {
-      return readAll();
-    },
-    forDate(date) {
-      return readAll().filter((b) => b.date === date && b.status !== "cancelled");
-    },
-    get(ref) {
-      return readAll().find((b) => b.ref === ref.toUpperCase()) || null;
-    },
-    add(booking) {
-      const all = readAll();
+    function newRef(all) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let ref;
-      do ref = newRef();
-      while (all.some((b) => b.ref === ref));
-      const saved = { ...booking, ref, status: "confirmed", createdAt: new Date().toISOString() };
-      all.push(saved);
-      writeAll(all);
-      return saved;
-    },
-    update(ref, changes) {
-      const all = readAll();
-      const i = all.findIndex((b) => b.ref === ref);
-      if (i === -1) return null;
-      all[i] = { ...all[i], ...changes };
-      writeAll(all);
-      return all[i];
-    },
-  };
+      do {
+        ref = "";
+        for (let i = 0; i < 6; i++) ref += chars[Math.floor(Math.random() * chars.length)];
+      } while (all.some((b) => b.ref === ref));
+      return ref;
+    }
+
+    function active(b) {
+      return b.status !== "cancelled";
+    }
+
+    function overlaps(a, b) {
+      return Math.abs(TB.availability.toMin(a) - TB.availability.toMin(b)) < cfg.slotDurationMin;
+    }
+
+    return {
+      mode: "local",
+      async taken(date) {
+        return readAll().filter((b) => b.date === date && active(b)).map((b) => ({ time: b.time, tableId: b.tableId }));
+      },
+      async create(booking) {
+        const all = readAll();
+        const clash = all.some((b) => b.date === booking.date && b.tableId === booking.tableId && active(b) && overlaps(b.time, booking.time));
+        if (clash) throw new SlotTakenError();
+        const saved = { ...booking, ref: newRef(all), status: "confirmed", createdAt: new Date().toISOString() };
+        all.push(saved);
+        writeAll(all);
+        return saved;
+      },
+      async find(ref, email) {
+        return readAll().find((b) => b.ref === ref.trim().toUpperCase() && b.email === email.trim().toLowerCase()) || null;
+      },
+      async cancel(ref, email) {
+        const all = readAll();
+        const b = all.find((x) => x.ref === ref.trim().toUpperCase() && x.email === email.trim().toLowerCase() && x.status === "confirmed");
+        if (!b) return false;
+        b.status = "cancelled";
+        writeAll(all);
+        return true;
+      },
+      async listForDate(date) {
+        return readAll().filter((b) => b.date === date);
+      },
+      async setStatus(ref, status) {
+        const all = readAll();
+        const b = all.find((x) => x.ref === ref);
+        if (b) b.status = status;
+        writeAll(all);
+      },
+      // Local mode has no accounts; the "password" is the PIN from config.js.
+      async signIn(email, password) {
+        if (password !== cfg.adminPin) return false;
+        sessionStorage.setItem(SESSION, "1");
+        return true;
+      },
+      async isSignedIn() {
+        return sessionStorage.getItem(SESSION) === "1";
+      },
+      async signOut() {
+        sessionStorage.removeItem(SESSION);
+      },
+    };
+  }
+
+  function supabaseBackend() {
+    const db = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+
+    // Database rows use day/start_time/snake_case; the app uses date/time/camelCase.
+    function fromRow(r) {
+      return {
+        ref: r.ref,
+        date: r.day,
+        time: r.start_time.slice(0, 5),
+        partySize: r.party_size,
+        tableId: r.table_id,
+        name: r.name,
+        phone: r.phone,
+        email: r.email,
+        notes: r.notes,
+        status: r.status,
+        createdAt: r.created_at,
+      };
+    }
+
+    function check({ data, error }) {
+      if (error) throw error;
+      return data;
+    }
+
+    return {
+      mode: "supabase",
+      async taken(date) {
+        const rows = check(await db.rpc("taken_slots", { p_day: date }));
+        return rows.map((r) => ({ time: r.start_time.slice(0, 5), tableId: r.table_id }));
+      },
+      async create(b) {
+        const { data, error } = await db.rpc("create_booking", {
+          p_day: b.date, p_start: b.time, p_party: b.partySize, p_table: b.tableId,
+          p_name: b.name, p_phone: b.phone, p_email: b.email, p_notes: b.notes,
+        });
+        if (error && /slot_taken/.test(error.message)) throw new SlotTakenError();
+        if (error) throw error;
+        return { ...b, ref: data, status: "confirmed" };
+      },
+      async find(ref, email) {
+        const rows = check(await db.rpc("find_booking", { p_ref: ref, p_email: email }));
+        return rows.length ? fromRow(rows[0]) : null;
+      },
+      async cancel(ref, email) {
+        return check(await db.rpc("cancel_booking", { p_ref: ref, p_email: email }));
+      },
+      async listForDate(date) {
+        const rows = check(await db.from("bookings").select("*").eq("day", date).order("start_time"));
+        return rows.map(fromRow);
+      },
+      async setStatus(ref, status) {
+        check(await db.from("bookings").update({ status }).eq("ref", ref));
+      },
+      async signIn(email, password) {
+        const { data, error } = await db.auth.signInWithPassword({ email, password });
+        if (error) return false;
+        // A valid account that isn't on the staff list sees nothing, so treat it as a failed sign-in.
+        const { data: ok } = await db.rpc("is_staff");
+        if (!ok) {
+          await db.auth.signOut();
+          return false;
+        }
+        return !!data.session;
+      },
+      async isSignedIn() {
+        const { data } = await db.auth.getSession();
+        if (!data.session) return false;
+        const { data: ok } = await db.rpc("is_staff");
+        return !!ok;
+      },
+      async signOut() {
+        await db.auth.signOut();
+      },
+    };
+  }
+
+  const useSupabase = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  if (useSupabase && !window.supabase) {
+    console.error("Supabase library failed to load; check the internet connection.");
+  }
+  const backend = useSupabase && window.supabase ? supabaseBackend() : localBackend();
+  backend.SlotTakenError = SlotTakenError;
+  backend.misconfigured = useSupabase && !window.supabase;
+  return backend;
 })();

@@ -4,6 +4,9 @@
   const av = TB.availability;
   const cfg = TB.config;
 
+  const NETWORK_ERROR = "Կապի սխալ։ Ստուգեք ինտերնետը և նորից փորձեք։";
+  const SLOT_TAKEN = "Ցավոք, այդ ժամն արդեն զբաղված է։ Խնդրում ենք ընտրել այլ ժամ։";
+
   let selectedTime = null;
 
   function init() {
@@ -36,7 +39,11 @@
     return Number($("party").value);
   }
 
-  function renderSlots() {
+  // Bumped on every render so a slow response for an old date can't overwrite a newer one.
+  let renderId = 0;
+
+  async function renderSlots() {
+    const id = ++renderId;
     const date = $("date").value;
     const box = $("slots");
     box.innerHTML = "";
@@ -46,12 +53,22 @@
       $("slots-msg").textContent = "Խնդրում ենք ընտրել ամսաթիվ առաջիկա " + cfg.maxDaysAhead + " օրվա ընթացքում։";
       return;
     }
-
-    const slots = av.slots(date, partySize());
-    if (slots.length === 0) {
+    if (av.startTimes(date).length === 0) {
       $("slots-msg").textContent = formatDate(date) + "՝ մենք փակ ենք։ Խնդրում ենք ընտրել այլ օր։";
       return;
     }
+
+    $("slots-msg").textContent = "Բեռնվում է...";
+    let held;
+    try {
+      held = await TB.store.taken(date);
+    } catch (err) {
+      if (id === renderId) $("slots-msg").textContent = NETWORK_ERROR;
+      return;
+    }
+    if (id !== renderId) return;
+
+    const slots = av.slots(date, partySize(), held);
     const open = slots.filter((s) => s.available).length;
     if (open) {
       $("slots-msg").textContent = formatDate(date) + " · " + guests(partySize());
@@ -88,28 +105,47 @@
     $("search-form").classList.remove("hidden");
   }
 
-  function submitBooking(e) {
+  async function submitBooking(e) {
     e.preventDefault();
+    const submit = $("details-form").querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      await saveBooking();
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  async function saveBooking() {
     const date = $("date").value;
     const size = partySize();
-    // Check again in case the slot was taken since the list was drawn.
-    const table = av.findTable(date, selectedTime, size);
-    if (!table) {
-      alert("Ցավոք, այդ ժամն արդեն զբաղված է։ Խնդրում ենք ընտրել այլ ժամ։");
-      showSlots();
-      renderSlots();
-      return;
-    }
-    const booking = TB.store.add({
+    const details = {
       date,
       time: selectedTime,
       partySize: size,
-      tableId: table.id,
       name: $("name").value.trim(),
       phone: $("phone").value.trim(),
       email: $("email").value.trim().toLowerCase(),
       notes: $("notes").value.trim(),
-    });
+    };
+
+    let booking;
+    try {
+      // Fetch fresh availability in case the slot was taken since the list was drawn.
+      const table = av.findTable(selectedTime, size, await TB.store.taken(date));
+      if (!table) throw new TB.store.SlotTakenError();
+      booking = await TB.store.create({ ...details, tableId: table.id });
+    } catch (err) {
+      if (err instanceof TB.store.SlotTakenError) {
+        alert(SLOT_TAKEN);
+        showSlots();
+        renderSlots();
+      } else {
+        console.error(err);
+        alert(NETWORK_ERROR);
+      }
+      return;
+    }
 
     $("details-form").reset();
     $("details-form").classList.add("hidden");
@@ -120,11 +156,19 @@
     $("confirmation").classList.remove("hidden");
   }
 
-  function lookup(e) {
-    e.preventDefault();
+  async function lookup(e) {
+    if (e) e.preventDefault();
     const out = $("lookup-result");
-    const b = TB.store.get($("lookup-ref").value.trim());
-    if (!b || b.email !== $("lookup-email").value.trim().toLowerCase()) {
+    const ref = $("lookup-ref").value.trim();
+    const email = $("lookup-email").value.trim();
+    let b;
+    try {
+      b = await TB.store.find(ref, email);
+    } catch (err) {
+      out.innerHTML = '<p class="error">' + esc(NETWORK_ERROR) + "</p>";
+      return;
+    }
+    if (!b) {
       out.innerHTML = '<p class="error">Այս կոդով և էլ. փոստով ամրագրում չի գտնվել։</p>';
       return;
     }
@@ -138,10 +182,15 @@
       (cancelled ? "" : '<button type="button" class="btn danger" id="cancel-btn">Չեղարկել ամրագրումը</button>') +
       "</div>";
     if (!cancelled) {
-      $("cancel-btn").addEventListener("click", () => {
+      $("cancel-btn").addEventListener("click", async () => {
         if (!confirm("Չեղարկե՞լ այս ամրագրումը։")) return;
-        TB.store.update(b.ref, { status: "cancelled" });
-        lookup(e);
+        try {
+          await TB.store.cancel(ref, email);
+        } catch (err) {
+          alert(NETWORK_ERROR);
+          return;
+        }
+        lookup();
         renderSlots();
       });
     }

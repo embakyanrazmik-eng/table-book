@@ -4,6 +4,7 @@ window.TB = window.TB || {};
 TB.config = {
   restaurantName: "Table & Book",
   // How long a table is held for one booking, in minutes.
+  // With Supabase, also change slot_minutes in supabase/schema.sql.
   slotDurationMin: 120,
   // Minutes between bookable start times.
   slotIntervalMin: 30,
@@ -34,6 +35,10 @@ TB.config = {
     { id: "T10", seats: 6, area: "Տեռաս" },
     { id: "T11", seats: 10, area: "Առանձին սենյակ" },
   ],
-  // PIN for the staff page. This only keeps casual visitors out; it is not real security.
+  // Shared database (see SETUP.md). Leave both empty to keep bookings in this browser only.
+  // The anon key is meant to be public; the database rules in supabase/schema.sql protect the data.
+  supabaseUrl: "",
+  supabaseAnonKey: "",
+  // Staff page PIN, used only when Supabase is not set up. It is not real security.
   adminPin: "1234",
 };

@@ -37,10 +37,11 @@ TB.availability = (function () {
   }
 
   // Smallest table that seats the party and is free at the given time.
-  function findTable(date, time, partySize, bookings) {
+  // `held` is the day's [{time, tableId}] list from TB.store.taken().
+  function findTable(time, partySize, held) {
     const start = toMin(time);
     const taken = new Set(
-      (bookings || TB.store.forDate(date))
+      held
         .filter((b) => overlaps(toMin(b.time), start))
         .map((b) => b.tableId)
     );
@@ -52,15 +53,14 @@ TB.availability = (function () {
   }
 
   // Start times for the date, each marked available or not for this party.
-  function slots(date, partySize) {
-    const bookings = TB.store.forDate(date);
+  function slots(date, partySize, held) {
     const now = new Date();
     const isToday = date === isoDate(now);
     const nowMin = now.getHours() * 60 + now.getMinutes();
     return startTimes(date).map((t) => {
       const time = toHHMM(t);
       const past = isToday && t <= nowMin;
-      return { time, past, available: !past && !!findTable(date, time, partySize, bookings) };
+      return { time, past, available: !past && !!findTable(time, partySize, held) };
     });
   }
 

@@ -17,13 +17,16 @@
   <main class="wrap">
     <section class="card narrow" id="login">
       <h2>Աշխատակազմի մուտք</h2>
-      <form id="pin-form" class="row">
-        <label>PIN կոդ
-          <input type="password" id="pin" inputmode="numeric" required autocomplete="off">
+      <form id="pin-form" class="login-form">
+        <label id="email-label">Էլ. փոստ
+          <input type="email" id="staff-email" autocomplete="username">
+        </label>
+        <label><span id="password-label">Գաղտնաբառ</span>
+          <input type="password" id="pin" required autocomplete="current-password">
         </label>
         <button type="submit" class="btn">Մուտք</button>
       </form>
-      <p class="error hidden" id="pin-error">Սխալ PIN կոդ։</p>
+      <p class="error hidden" id="pin-error"></p>
     </section>
 
     <div id="dashboard" class="hidden">
@@ -34,6 +37,7 @@
             <label>Ամսաթիվ <input type="date" id="admin-date"></label>
             <button type="button" class="btn ghost" id="next-day" aria-label="Հաջորդ օր">&rarr;</button>
             <button type="button" class="btn ghost" id="today">Այսօր</button>
+            <button type="button" class="btn ghost" id="sign-out">Ելք</button>
           </div>
           <div class="stats" id="stats"></div>
         </div>
@@ -59,9 +63,10 @@
     </div>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="js/config.js"></script>
-  <script src="js/store.js"></script>
   <script src="js/availability.js"></script>
+  <script src="js/store.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/admin.js"></script>
 </body>

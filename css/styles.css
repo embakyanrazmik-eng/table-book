@@ -87,6 +87,8 @@ input:focus, select:focus, textarea:focus, .slot:focus-visible, .btn:focus-visib
 }
 .upper { text-transform: uppercase; }
 
+.login-form { display: flex; flex-direction: column; gap: 12px; }
+.login-form .btn { align-self: flex-start; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .row.between { justify-content: space-between; align-items: center; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }

@@ -1,6 +1,6 @@
 # Table & Book
 
-A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build step and no dependencies. The interface is in Armenian.
+A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build step. The interface is in Armenian. Bookings are shared across all devices through a free Supabase database; see **[SETUP.md](SETUP.md)** (in Russian) to connect it.
 
 ## Features
 
@@ -9,7 +9,7 @@ A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build 
 - Book with name, phone, email and special requests; get a 6-character reference
 - Look up a booking by reference + email and cancel it
 
-**Staff** (`admin.html`, PIN-protected)
+**Staff** (`admin.html`, email + password sign-in; PIN when Supabase isn't set up)
 - Day view with booking count and covers
 - Floor timeline showing which table is held when
 - Mark guests as seated, or cancel bookings
@@ -31,15 +31,23 @@ Then open http://localhost:8080. With Node: `npx serve .`; with Python: `python 
 
 ## Configure
 
-Edit [`js/config.js`](js/config.js) for the restaurant name, opening hours, tables, booking length, how far ahead guests can book, the largest party size and the staff PIN (default `1234`).
+Edit [`js/config.js`](js/config.js) for the restaurant name, opening hours, tables, booking length, how far ahead guests can book, the largest party size and the Supabase URL and anon key.
+
+## Storage modes
+
+- **Supabase** (when `supabaseUrl` and `supabaseAnonKey` are set): bookings live in the shared database. Guests only reach it through the functions in [`supabase/schema.sql`](supabase/schema.sql), which reveal busy tables or a booking whose code and email they already know. Staff sign in with Supabase Auth and must be listed in the `staff` table.
+- **Local** (keys empty): bookings stay in this browser's `localStorage` and the staff page uses the PIN from `config.js` (default `1234`, not real security).
+
+All storage goes through [`js/store.js`](js/store.js).
 
 ## Deploy
 
-Push to GitHub and enable **Settings → Pages → Deploy from branch → `main` / root**. The site is served at `https://<user>.github.io/table-book/`.
+The repo is private, so use Netlify (free, works with private repos): import the repo, leave the build command empty and publish directory `.`. Step-by-step instructions are in [SETUP.md](SETUP.md).
 
-## Limitations and next steps
+## Known limitations
 
-Bookings are saved in the browser's `localStorage`, so each browser only sees its own bookings. That's fine for a demo or single-device use (e.g. a host stand tablet), but a real restaurant needs a shared backend. All storage goes through [`js/store.js`](js/store.js); replacing its methods with `fetch` calls to an API (or a hosted database such as Supabase or Firebase) is the only change needed. The staff PIN is checked in the browser and is not real security; move it behind server-side auth along with the storage.
+- The server checks for double bookings, but not that the chosen table is big enough for the party; that check runs in the browser.
+- Anyone can create bookings without signing in, as with any public booking form.
 
 ## Project layout
 
@@ -48,7 +56,9 @@ index.html          Guest booking page
 admin.html          Staff page
 css/styles.css      Styles (light and dark)
 js/config.js        Restaurant settings
-js/store.js         Booking storage (localStorage)
+js/store.js         Booking storage (Supabase or localStorage)
+supabase/schema.sql Database tables, security rules and functions
+SETUP.md            Setup guide for Supabase and Netlify (Russian)
 js/availability.js  Slot and table allocation logic
 js/ui.js            Shared helpers
 js/app.js           Guest page logic
