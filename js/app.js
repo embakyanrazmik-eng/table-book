@@ -1,19 +1,20 @@
 // Guest booking page.
 (function () {
   const { $, esc, formatDate, guests, statusLabel } = TB.ui;
+  const { t } = TB.i18n;
   const av = TB.availability;
   const cfg = TB.config;
-
-  const NETWORK_ERROR = "Կապի սխալ։ Ստուգեք ինտերնետը և նորից փորձեք։";
-  const SLOT_TAKEN = "Ցավոք, այդ ժամն արդեն զբաղված է։ Խնդրում ենք ընտրել այլ ժամ։";
 
   let selectedTime = null;
   // Slots from the last render, used to offer waitlist times.
   let lastSlots = [];
+  // Kept so their messages can be redrawn when the language changes.
+  let lastBooking = null;
+  let lastWaitlist = null;
+  let signinMsg = null;
 
   function init() {
     $("brand").textContent = cfg.restaurantName;
-    document.title = "Սեղանի ամրագրում · " + cfg.restaurantName;
 
     const today = new Date();
     const max = new Date();
@@ -23,7 +24,7 @@
     $("date").value = av.isoDate(today);
 
     for (let n = 1; n <= cfg.maxPartySize; n++) {
-      $("party").add(new Option(guests(n), n, false, n === 2));
+      $("party").add(new Option("", n, false, n === 2));
     }
 
     $("date").addEventListener("change", renderSlots);
@@ -44,8 +45,45 @@
       renderAccount();
     });
 
+    TB.i18n.onChange(redrawTexts);
+    drawStaticTexts();
     renderSlots();
     renderAccount();
+  }
+
+  function drawStaticTexts() {
+    document.title = t("page.title") + " · " + cfg.restaurantName;
+    for (const opt of $("party").options) opt.text = guests(Number(opt.value));
+  }
+
+  // After a language switch: redraw every message without losing what the guest typed.
+  function redrawTexts() {
+    drawStaticTexts();
+    renderSlots();
+    if (selectedTime) $("summary").textContent = summaryText(selectedTime);
+    if (!$("waitlist-form").classList.contains("hidden")) {
+      $("waitlist-summary").textContent = formatDate($("date").value) + " · " + guests(partySize());
+      $("wl-time").options[0].text = t("wl.anyTime");
+    }
+    if (lastBooking) showConfirmation(lastBooking);
+    if (lastWaitlist) $("waitlist-done-text").textContent = waitlistDoneText(lastWaitlist);
+    if (signinMsg) $("signin-msg").textContent = t(signinMsg.key, signinMsg.params);
+    renderAccount();
+    if ($("lookup-result").innerHTML) lookup();
+  }
+
+  function atTime(date, time) {
+    return t("atTime", { date: formatDate(date), time });
+  }
+
+  function summaryText(time) {
+    return atTime($("date").value, time) + " · " + guests(partySize());
+  }
+
+  function setSigninMsg(cls, key, params) {
+    signinMsg = { key, params };
+    $("signin-msg").className = cls;
+    $("signin-msg").textContent = t(key, params);
   }
 
   async function sendSignInLink(e) {
@@ -53,19 +91,19 @@
     const email = $("signin-email").value.trim();
     const btn = $("signin-form").querySelector("button");
     btn.disabled = true;
+    signinMsg = null;
     $("signin-msg").className = "";
+    $("signin-msg").textContent = "";
     try {
       const { instant } = await TB.store.sendSignInLink(email);
       if (instant) {
         renderAccount();
       } else {
-        $("signin-msg").className = "notice";
-        $("signin-msg").textContent = "Մուտքի հղումն ուղարկվեց " + email + " հասցեին։ Բացեք նամակը և սեղմեք հղման վրա։";
+        setSigninMsg("notice", "acc.linkSent", { email });
       }
     } catch (err) {
       console.error(err);
-      $("signin-msg").className = "error";
-      $("signin-msg").textContent = "Չհաջողվեց ուղարկել նամակը։ Ստուգեք էլ. փոստը կամ փորձեք մի քանի րոպե հետո։";
+      setSigninMsg("error", "acc.sendFailed");
     } finally {
       btn.disabled = false;
     }
@@ -91,11 +129,11 @@
     try {
       list = await TB.store.myBookings();
     } catch (err) {
-      box.innerHTML = '<p class="error">' + esc(NETWORK_ERROR) + "</p>";
+      box.innerHTML = '<p class="error">' + esc(t("msg.network")) + "</p>";
       return;
     }
     if (list.length === 0) {
-      box.innerHTML = '<p class="muted">Այս էլ. փոստով ամրագրումներ դեռ չկան։</p>';
+      box.innerHTML = '<p class="muted">' + esc(t("acc.empty")) + "</p>";
       return;
     }
 
@@ -107,26 +145,26 @@
 
     const item = (b) =>
       '<div class="booking-box">' +
-      "<p><strong>" + esc(formatDate(b.date)) + ", ժամը " + esc(b.time) + "</strong> · " + guests(b.partySize) + "</p>" +
-      '<p class="small muted">Կոդ՝ <span class="mono">' + esc(b.ref) + "</span>" + (b.notes ? " · " + esc(b.notes) : "") + "</p>" +
+      "<p><strong>" + esc(atTime(b.date, b.time)) + "</strong> · " + esc(guests(b.partySize)) + "</p>" +
+      '<p class="small muted">' + esc(t("lbl.code")) + ' <span class="mono">' + esc(b.ref) + "</span>" + (b.notes ? " · " + esc(b.notes) : "") + "</p>" +
       '<p><span class="badge ' + esc(b.status) + '">' + esc(statusLabel(b.status)) + "</span></p>" +
       (b.status === "confirmed" && b.date >= today
-        ? '<button type="button" class="btn danger small" data-cancel="' + esc(b.ref) + '">Չեղարկել</button>'
+        ? '<button type="button" class="btn danger small" data-cancel="' + esc(b.ref) + '">' + esc(t("btn.cancel")) + "</button>"
         : "") +
       "</div>";
 
     box.innerHTML =
-      (upcoming.length ? '<h3 class="step-title">Առաջիկա</h3>' + upcoming.map(item).join("") : "") +
-      (past.length ? '<h3 class="step-title">Անցած և չեղարկված</h3>' + past.map(item).join("") : "");
+      (upcoming.length ? '<h3 class="step-title">' + esc(t("acc.upcoming")) + "</h3>" + upcoming.map(item).join("") : "") +
+      (past.length ? '<h3 class="step-title">' + esc(t("acc.past")) + "</h3>" + past.map(item).join("") : "");
 
     box.querySelectorAll("button[data-cancel]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        if (!confirm("Չեղարկե՞լ այս ամրագրումը։")) return;
+        if (!confirm(t("confirmCancel"))) return;
         btn.disabled = true;
         try {
           await TB.store.cancel(btn.dataset.cancel, email);
         } catch (err) {
-          alert(NETWORK_ERROR);
+          alert(t("msg.network"));
         }
         renderAccount();
         renderSlots();
@@ -146,25 +184,24 @@
     const date = $("date").value;
     const box = $("slots");
     box.innerHTML = "";
-    selectedTime = null;
     lastSlots = [];
     $("waitlist-cta").classList.add("hidden");
 
     if (!date || date < $("date").min || date > $("date").max) {
-      $("slots-msg").textContent = "Խնդրում ենք ընտրել ամսաթիվ առաջիկա " + cfg.maxDaysAhead + " օրվա ընթացքում։";
+      $("slots-msg").textContent = t("msg.pickDate", { days: cfg.maxDaysAhead });
       return;
     }
     if (av.startTimes(date).length === 0) {
-      $("slots-msg").textContent = formatDate(date) + "՝ մենք փակ ենք։ Խնդրում ենք ընտրել այլ օր։";
+      $("slots-msg").textContent = t("msg.closed", { date: formatDate(date) });
       return;
     }
 
-    $("slots-msg").textContent = "Բեռնվում է...";
+    $("slots-msg").textContent = t("msg.loading");
     let held;
     try {
       held = await TB.store.taken(date);
     } catch (err) {
-      if (id === renderId) $("slots-msg").textContent = NETWORK_ERROR;
+      if (id === renderId) $("slots-msg").textContent = t("msg.network");
       return;
     }
     if (id !== renderId) return;
@@ -178,9 +215,9 @@
     if (open) {
       $("slots-msg").textContent = formatDate(date) + " · " + guests(partySize());
     } else if (slots.every((s) => s.past)) {
-      $("slots-msg").textContent = "Այսօր ազատ ժամեր այլևս չկան։ Խնդրում ենք ընտրել այլ օր։";
+      $("slots-msg").textContent = t("msg.noneLeftToday");
     } else {
-      $("slots-msg").textContent = "Ցավոք, այս օրը " + guests(partySize()) + "ի համար ազատ սեղան չկա։";
+      $("slots-msg").textContent = t("msg.fullyBooked", { guests: guests(partySize()) });
     }
 
     for (const s of slots) {
@@ -196,7 +233,7 @@
 
   function chooseTime(time) {
     selectedTime = time;
-    $("summary").textContent = formatDate($("date").value) + ", ժամը " + time + " · " + guests(partySize());
+    $("summary").textContent = summaryText(time);
     $("slots-area").classList.add("hidden");
     $("search-form").classList.add("hidden");
     $("details-form").classList.remove("hidden");
@@ -206,7 +243,7 @@
   function openWaitlist() {
     const select = $("wl-time");
     select.innerHTML = "";
-    select.add(new Option("Ցանկացած ժամ", ""));
+    select.add(new Option(t("wl.anyTime"), ""));
     // Free times can simply be booked, so offer only the busy ones.
     for (const s of lastSlots) {
       if (!s.past && !s.available) select.add(new Option(s.time, s.time));
@@ -220,6 +257,11 @@
     $("search-form").classList.add("hidden");
     $("waitlist-form").classList.remove("hidden");
     $("wl-name").focus();
+  }
+
+  function waitlistDoneText(w) {
+    const when = w.time ? atTime(w.date, w.time) : t("wl.anyTimeOn", { date: formatDate(w.date) });
+    return t("wl.doneText", { when, guests: guests(w.partySize), phone: w.phone });
   }
 
   async function submitWaitlist(e) {
@@ -239,20 +281,22 @@
       await TB.store.joinWaitlist(entry);
     } catch (err) {
       console.error(err);
-      alert(NETWORK_ERROR);
+      alert(t("msg.network"));
       return;
     } finally {
       submit.disabled = false;
     }
+    lastWaitlist = entry;
     $("waitlist-form").reset();
     $("waitlist-form").classList.add("hidden");
-    $("waitlist-done-text").textContent =
-      formatDate(entry.date) + ", " + (entry.time ? "ժամը " + entry.time : "ցանկացած ժամ") + " · " + guests(entry.partySize) +
-      "։ Երբ սեղան ազատվի, կզանգահարենք " + entry.phone + " համարով։";
+    $("waitlist-done-text").textContent = waitlistDoneText(entry);
     $("waitlist-done").classList.remove("hidden");
   }
 
   function showSlots() {
+    selectedTime = null;
+    lastBooking = null;
+    lastWaitlist = null;
     $("details-form").classList.add("hidden");
     $("waitlist-form").classList.add("hidden");
     $("waitlist-done").classList.add("hidden");
@@ -293,29 +337,33 @@
       booking = await TB.store.create({ ...details, tableId: table.id });
     } catch (err) {
       if (err instanceof TB.store.SlotTakenError) {
-        alert(SLOT_TAKEN);
+        alert(t("msg.slotTaken"));
         showSlots();
         renderSlots();
       } else {
         console.error(err);
-        alert(NETWORK_ERROR);
+        alert(t("msg.network"));
       }
       return;
     }
 
+    selectedTime = null;
+    lastBooking = booking;
     $("details-form").reset();
     $("details-form").classList.add("hidden");
-    $("confirm-text").textContent =
-      "Շնորհակալություն, " + booking.name + "։ Սպասում ենք ձեզ " + formatDate(booking.date) +
-      ", ժամը " + booking.time + "-ին (" + guests(booking.partySize) + ")։";
+    showConfirmation(booking);
+    $("confirmation").classList.remove("hidden");
+    renderAccount();
+  }
+
+  function showConfirmation(booking) {
+    $("confirm-text").textContent = t("conf.text", {
+      name: booking.name, date: formatDate(booking.date), time: booking.time, guests: guests(booking.partySize),
+    });
     $("confirm-ref").textContent = booking.ref;
     const emailed = cfg.confirmationEmails && TB.store.mode === "supabase";
     $("confirm-email").classList.toggle("hidden", !emailed);
-    $("confirm-email").textContent = emailed
-      ? "Կոդը և մանրամասներն ուղարկել ենք " + booking.email + " հասցեին։ Այցից մեկ օր առաջ կստանաք հիշեցում։"
-      : "";
-    $("confirmation").classList.remove("hidden");
-    renderAccount();
+    $("confirm-email").textContent = emailed ? t("conf.emailed", { email: booking.email }) : "";
   }
 
   async function lookup(e) {
@@ -327,29 +375,29 @@
     try {
       b = await TB.store.find(ref, email);
     } catch (err) {
-      out.innerHTML = '<p class="error">' + esc(NETWORK_ERROR) + "</p>";
+      out.innerHTML = '<p class="error">' + esc(t("msg.network")) + "</p>";
       return;
     }
     if (!b) {
-      out.innerHTML = '<p class="error">Այս կոդով և էլ. փոստով ամրագրում չի գտնվել։</p>';
+      out.innerHTML = '<p class="error">' + esc(t("lookup.notFound")) + "</p>";
       return;
     }
     const cancelled = b.status === "cancelled";
     out.innerHTML =
       '<div class="booking-box">' +
-      "<p><strong>" + esc(formatDate(b.date)) + ", ժամը " + esc(b.time) + "</strong> · " + guests(b.partySize) + "</p>" +
-      "<p>Անուն՝ " + esc(b.name) + "</p>" +
-      (b.notes ? "<p>Նշումներ՝ " + esc(b.notes) + "</p>" : "") +
-      '<p>Կարգավիճակ՝ <span class="badge ' + esc(b.status) + '">' + esc(statusLabel(b.status)) + "</span></p>" +
-      (cancelled ? "" : '<button type="button" class="btn danger" id="cancel-btn">Չեղարկել ամրագրումը</button>') +
+      "<p><strong>" + esc(atTime(b.date, b.time)) + "</strong> · " + esc(guests(b.partySize)) + "</p>" +
+      "<p>" + esc(t("lbl.name")) + " " + esc(b.name) + "</p>" +
+      (b.notes ? "<p>" + esc(t("lbl.notes")) + " " + esc(b.notes) + "</p>" : "") +
+      "<p>" + esc(t("lbl.status")) + ' <span class="badge ' + esc(b.status) + '">' + esc(statusLabel(b.status)) + "</span></p>" +
+      (cancelled ? "" : '<button type="button" class="btn danger" id="cancel-btn">' + esc(t("btn.cancelBooking")) + "</button>") +
       "</div>";
     if (!cancelled) {
       $("cancel-btn").addEventListener("click", async () => {
-        if (!confirm("Չեղարկե՞լ այս ամրագրումը։")) return;
+        if (!confirm(t("confirmCancel"))) return;
         try {
           await TB.store.cancel(ref, email);
         } catch (err) {
-          alert(NETWORK_ERROR);
+          alert(t("msg.network"));
           return;
         }
         lookup();

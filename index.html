@@ -11,145 +11,145 @@
     <div class="wrap">
       <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
       <nav>
-        <a href="#account">Իմ ամրագրումները</a>
-        <a href="admin.html">Աշխատակազմ</a>
+        <a href="#account" data-i18n="nav.myBookings">Իմ ամրագրումները</a>
+        <a href="admin.html" data-i18n="nav.staff">Աշխատակազմ</a>
+        <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / Լեզու / Язык"></div>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
     <section class="hero">
-      <h1>Ամրագրեք սեղան</h1>
-      <p>Ընտրեք օրը, նշեք հյուրերի քանակը և ընտրեք ժամը։</p>
+      <h1 data-i18n="hero.title">Ամրագրեք սեղան</h1>
+      <p data-i18n="hero.text">Ընտրեք օրը, նշեք հյուրերի քանակը և ընտրեք ժամը։</p>
     </section>
 
     <section class="card" id="booking">
       <form id="search-form" class="row">
-        <label>Ամսաթիվ
+        <label><span data-i18n="f.date">Ամսաթիվ</span>
           <input type="date" id="date" required>
         </label>
-        <label>Հյուրեր
+        <label><span data-i18n="f.guests">Հյուրեր</span>
           <select id="party"></select>
         </label>
       </form>
 
       <div id="slots-area">
-        <h2 class="step-title">Ազատ ժամեր</h2>
+        <h2 class="step-title" data-i18n="slots.title">Ազատ ժամեր</h2>
         <p class="muted" id="slots-msg"></p>
         <div class="slots" id="slots"></div>
         <div class="waitlist-cta hidden" id="waitlist-cta">
-          <p>Չե՞ք գտել հարմար ժամ։ Թողեք ձեր տվյալները, և մենք կկապվենք ձեզ հետ, երբ սեղան ազատվի։</p>
-          <button type="button" class="btn ghost" id="waitlist-btn">Գրանցվել սպասման ցուցակում</button>
+          <p data-i18n="wl.cta">Չե՞ք գտել հարմար ժամ։ Թողեք ձեր տվյալները, և մենք կկապվենք ձեզ հետ, երբ սեղան ազատվի։</p>
+          <button type="button" class="btn ghost" id="waitlist-btn" data-i18n="wl.join">Գրանցվել սպասման ցուցակում</button>
         </div>
       </div>
 
       <form id="waitlist-form" class="hidden" autocomplete="on">
-        <h2 class="step-title">Սպասման ցուցակ</h2>
+        <h2 class="step-title" data-i18n="wl.title">Սպասման ցուցակ</h2>
         <p class="summary" id="waitlist-summary"></p>
         <div class="grid">
-          <label class="full">Ցանկալի ժամ
+          <label class="full"><span data-i18n="wl.time">Ցանկալի ժամ</span>
             <select id="wl-time"></select>
           </label>
-          <label>Անուն
+          <label><span data-i18n="f.name">Անուն</span>
             <input type="text" id="wl-name" name="name" required maxlength="80">
           </label>
-          <label>Հեռախոս
-            <input type="tel" id="wl-phone" name="tel" required pattern="[0-9+()\-\s]{6,20}">
+          <label><span data-i18n="f.phone">Հեռախոս</span>
+            <input type="tel" id="wl-phone" name="tel" required pattern="[0-9+\(\)\-\s]{6,20}">
           </label>
-          <label class="full"><span>Էլ. փոստ <span class="muted">(ըստ ցանկության)</span></span>
+          <label class="full"><span><span data-i18n="f.email">Էլ. փոստ</span> <span class="muted" data-i18n="f.optional">(ըստ ցանկության)</span></span>
             <input type="email" id="wl-email" name="email">
           </label>
-          <label class="full"><span>Նշումներ <span class="muted">(ըստ ցանկության)</span></span>
+          <label class="full"><span><span data-i18n="f.notes">Նշումներ</span> <span class="muted" data-i18n="f.optional">(ըստ ցանկության)</span></span>
             <textarea id="wl-notes" rows="2" maxlength="300"></textarea>
           </label>
         </div>
         <div class="actions">
-          <button type="button" class="btn ghost" id="wl-back">Հետ</button>
-          <button type="submit" class="btn">Գրանցվել</button>
+          <button type="button" class="btn ghost" id="wl-back" data-i18n="btn.back">Հետ</button>
+          <button type="submit" class="btn" data-i18n="wl.submit">Գրանցվել</button>
         </div>
       </form>
 
       <div id="waitlist-done" class="hidden confirmation">
         <div class="tick" aria-hidden="true">&#10003;</div>
-        <h2>Դուք սպասման ցուցակում եք</h2>
+        <h2 data-i18n="wl.doneTitle">Դուք սպասման ցուցակում եք</h2>
         <p id="waitlist-done-text"></p>
-        <button type="button" class="btn" id="wl-done-btn">Լավ</button>
+        <button type="button" class="btn" id="wl-done-btn" data-i18n="btn.ok">Լավ</button>
       </div>
 
       <form id="details-form" class="hidden" autocomplete="on">
-        <h2 class="step-title">Ձեր տվյալները</h2>
+        <h2 class="step-title" data-i18n="details.title">Ձեր տվյալները</h2>
         <p class="summary" id="summary"></p>
         <div class="grid">
-          <label>Անուն
+          <label><span data-i18n="f.name">Անուն</span>
             <input type="text" id="name" name="name" required maxlength="80">
           </label>
-          <label>Հեռախոս
-            <input type="tel" id="phone" name="tel" required pattern="[0-9+()\-\s]{6,20}">
+          <label><span data-i18n="f.phone">Հեռախոս</span>
+            <input type="tel" id="phone" name="tel" required pattern="[0-9+\(\)\-\s]{6,20}">
           </label>
-          <label class="full">Էլ. փոստ
+          <label class="full"><span data-i18n="f.email">Էլ. փոստ</span>
             <input type="email" id="email" name="email" required>
           </label>
-          <label class="full"><span>Հատուկ ցանկություններ <span class="muted">(ըստ ցանկության)</span></span>
-            <textarea id="notes" rows="3" maxlength="300" placeholder="Ալերգիաներ, մանկական աթոռ, առիթ..."></textarea>
+          <label class="full"><span><span data-i18n="f.requests">Հատուկ ցանկություններ</span> <span class="muted" data-i18n="f.optional">(ըստ ցանկության)</span></span>
+            <textarea id="notes" rows="3" maxlength="300" data-i18n-placeholder="f.requestsPh"></textarea>
           </label>
         </div>
         <div class="actions">
-          <button type="button" class="btn ghost" id="back-btn">Փոխել ժամը</button>
-          <button type="submit" class="btn">Հաստատել ամրագրումը</button>
+          <button type="button" class="btn ghost" id="back-btn" data-i18n="btn.changeTime">Փոխել ժամը</button>
+          <button type="submit" class="btn" data-i18n="btn.confirm">Հաստատել ամրագրումը</button>
         </div>
       </form>
 
       <div id="confirmation" class="hidden confirmation">
         <div class="tick" aria-hidden="true">&#10003;</div>
-        <h2>Ամրագրումը հաստատված է։</h2>
+        <h2 data-i18n="conf.title">Ամրագրումը հաստատված է։</h2>
         <p id="confirm-text"></p>
-        <p>Ձեր ամրագրման կոդը՝ <strong class="ref" id="confirm-ref"></strong></p>
-        <p class="muted">Պահեք այս կոդը՝ ամրագրումը փոխելու կամ չեղարկելու համար։</p>
+        <p><span data-i18n="conf.refLabel">Ձեր ամրագրման կոդը՝</span> <strong class="ref" id="confirm-ref"></strong></p>
+        <p class="muted" data-i18n="conf.keep">Պահեք այս կոդը՝ ամրագրումը փոխելու կամ չեղարկելու համար։</p>
         <p class="notice hidden" id="confirm-email"></p>
-        <button type="button" class="btn" id="new-btn">Նոր ամրագրում</button>
+        <button type="button" class="btn" id="new-btn" data-i18n="btn.newBooking">Նոր ամրագրում</button>
       </div>
     </section>
 
     <section class="card" id="account">
-      <h2>Իմ ամրագրումները</h2>
+      <h2 data-i18n="nav.myBookings">Իմ ամրագրումները</h2>
       <div id="signed-out">
-        <p class="muted">Մուտք գործեք էլ. փոստով՝ ձեր բոլոր ամրագրումները տեսնելու և կառավարելու համար։</p>
+        <p class="muted" data-i18n="acc.intro">Մուտք գործեք էլ. փոստով՝ ձեր բոլոր ամրագրումները տեսնելու և կառավարելու համար։</p>
         <form id="signin-form" class="row">
-          <label>Էլ. փոստ
+          <label><span data-i18n="f.email">Էլ. փոստ</span>
             <input type="email" id="signin-email" required autocomplete="email">
           </label>
-          <button type="submit" class="btn">Ստանալ մուտքի հղումը</button>
+          <button type="submit" class="btn" data-i18n="acc.sendLink">Ստանալ մուտքի հղումը</button>
         </form>
         <p id="signin-msg"></p>
       </div>
       <div id="signed-in" class="hidden">
         <div class="row between">
-          <p>Դուք մուտք եք գործել որպես <strong id="guest-email"></strong></p>
-          <button type="button" class="btn ghost small" id="guest-signout">Ելք</button>
+          <p><span data-i18n="acc.signedInAs">Դուք մուտք եք գործել որպես</span> <strong id="guest-email"></strong></p>
+          <button type="button" class="btn ghost small" id="guest-signout" data-i18n="btn.signOut">Ելք</button>
         </div>
         <div id="my-bookings"></div>
       </div>
     </section>
 
     <section class="card" id="manage">
-      <h2>Գտնել ամրագրումը կոդով</h2>
+      <h2 data-i18n="lookup.title">Գտնել ամրագրումը կոդով</h2>
       <form id="lookup-form" class="row">
-        <label>Ամրագրման կոդ
-          <input type="text" id="lookup-ref" required maxlength="6" placeholder="օր.՝ K7Q2MX" class="upper">
+        <label><span data-i18n="lookup.ref">Ամրագրման կոդ</span>
+          <input type="text" id="lookup-ref" required maxlength="6" data-i18n-placeholder="lookup.refPh" class="upper">
         </label>
-        <label>Էլ. փոստ
+        <label><span data-i18n="f.email">Էլ. փոստ</span>
           <input type="email" id="lookup-email" required>
         </label>
-        <button type="submit" class="btn">Գտնել</button>
+        <button type="submit" class="btn" data-i18n="btn.find">Գտնել</button>
       </form>
       <div id="lookup-result"></div>
     </section>
   </main>
 
-  <footer class="wrap muted small">Աշխատանքային ժամերը և սեղանները կարգավորվում են <code>js/config.js</code> ֆայլում։</footer>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/availability.js"></script>
   <script src="js/store.js"></script>
   <script src="js/ui.js"></script>

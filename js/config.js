@@ -22,19 +22,24 @@ TB.config = {
     5: [["12:00", "14:30"], ["18:00", "22:00"]],
     6: [["12:00", "14:30"], ["18:00", "22:00"]],
   },
+  // Area is a key translated in js/i18n.js (window, bar, hall, terrace, private).
+  // Any other text is shown as written, in every language.
   tables: [
-    { id: "T1", seats: 2, area: "Պատուհանի մոտ" },
-    { id: "T2", seats: 2, area: "Պատուհանի մոտ" },
-    { id: "T3", seats: 2, area: "Բար" },
-    { id: "T4", seats: 2, area: "Բար" },
-    { id: "T5", seats: 4, area: "Սրահ" },
-    { id: "T6", seats: 4, area: "Սրահ" },
-    { id: "T7", seats: 4, area: "Սրահ" },
-    { id: "T8", seats: 4, area: "Տեռաս" },
-    { id: "T9", seats: 6, area: "Սրահ" },
-    { id: "T10", seats: 6, area: "Տեռաս" },
-    { id: "T11", seats: 10, area: "Առանձին սենյակ" },
+    { id: "T1", seats: 2, area: "window" },
+    { id: "T2", seats: 2, area: "window" },
+    { id: "T3", seats: 2, area: "bar" },
+    { id: "T4", seats: 2, area: "bar" },
+    { id: "T5", seats: 4, area: "hall" },
+    { id: "T6", seats: 4, area: "hall" },
+    { id: "T7", seats: 4, area: "hall" },
+    { id: "T8", seats: 4, area: "terrace" },
+    { id: "T9", seats: 6, area: "hall" },
+    { id: "T10", seats: 6, area: "terrace" },
+    { id: "T11", seats: 10, area: "private" },
   ],
+  // Language shown on a visitor's first visit: "hy", "ru" or "en".
+  // Their own choice from the switcher is remembered after that.
+  defaultLanguage: "hy",
   // Shared database (see SETUP.md). Leave both empty to keep bookings in this browser only.
   // The anon key is meant to be public; the database rules in supabase/schema.sql protect the data.
   supabaseUrl: "",

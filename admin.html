@@ -10,21 +10,24 @@
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
-      <nav><a href="index.html">Հյուրերի էջ</a></nav>
+      <nav>
+        <a href="index.html" data-i18n="nav.guestPage">Հյուրերի էջ</a>
+        <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / Լեզու / Язык"></div>
+      </nav>
     </div>
   </header>
 
   <main class="wrap">
     <section class="card narrow" id="login">
-      <h2>Աշխատակազմի մուտք</h2>
+      <h2 data-i18n="login.title">Աշխատակազմի մուտք</h2>
       <form id="pin-form" class="login-form">
-        <label id="email-label">Էլ. փոստ
+        <label id="email-label"><span data-i18n="f.email">Էլ. փոստ</span>
           <input type="email" id="staff-email" autocomplete="username">
         </label>
-        <label><span id="password-label">Գաղտնաբառ</span>
+        <label><span id="password-label" data-i18n="f.password">Գաղտնաբառ</span>
           <input type="password" id="pin" required autocomplete="current-password">
         </label>
-        <button type="submit" class="btn">Մուտք</button>
+        <button type="submit" class="btn" data-i18n="btn.signIn">Մուտք</button>
       </form>
       <p class="error hidden" id="pin-error"></p>
     </section>
@@ -33,51 +36,60 @@
       <section class="card">
         <div class="row between">
           <div class="row">
-            <button type="button" class="btn ghost" id="prev-day" aria-label="Նախորդ օր">&larr;</button>
-            <label>Ամսաթիվ <input type="date" id="admin-date"></label>
-            <button type="button" class="btn ghost" id="next-day" aria-label="Հաջորդ օր">&rarr;</button>
-            <button type="button" class="btn ghost" id="today">Այսօր</button>
-            <button type="button" class="btn ghost" id="sign-out">Ելք</button>
+            <button type="button" class="btn ghost" id="prev-day" data-i18n-aria="day.prev">&larr;</button>
+            <label><span data-i18n="f.date">Ամսաթիվ</span> <input type="date" id="admin-date"></label>
+            <button type="button" class="btn ghost" id="next-day" data-i18n-aria="day.next">&rarr;</button>
+            <button type="button" class="btn ghost" id="today" data-i18n="btn.today">Այսօր</button>
+            <button type="button" class="btn ghost" id="sign-out" data-i18n="btn.signOut">Ելք</button>
           </div>
           <div class="stats" id="stats"></div>
         </div>
       </section>
 
       <section class="card">
-        <h2>Սրահի ժամանակացույց</h2>
+        <h2 data-i18n="timeline.title">Սրահի ժամանակացույց</h2>
         <div class="timeline-scroll"><div id="timeline" class="timeline"></div></div>
       </section>
 
       <section class="card">
-        <h2>Ամրագրումներ</h2>
+        <h2 data-i18n="bookings.title">Ամրագրումներ</h2>
         <div class="table-scroll">
           <table class="list">
             <thead>
-              <tr><th>Ժամ</th><th>Կոդ</th><th>Անուն</th><th>Հյուրեր</th><th>Սեղան</th><th>Կոնտակտ</th><th>Նշումներ</th><th>Կարգավիճակ</th><th></th></tr>
+              <tr>
+                <th data-i18n="th.time">Ժամ</th><th data-i18n="th.code">Կոդ</th><th data-i18n="f.name">Անուն</th>
+                <th data-i18n="f.guests">Հյուրեր</th><th data-i18n="th.table">Սեղան</th><th data-i18n="th.contact">Կոնտակտ</th>
+                <th data-i18n="f.notes">Նշումներ</th><th data-i18n="th.status">Կարգավիճակ</th><th></th>
+              </tr>
             </thead>
             <tbody id="rows"></tbody>
           </table>
         </div>
-        <p class="muted" id="empty">Այս օրվա համար ամրագրումներ չկան։</p>
+        <p class="muted" id="empty" data-i18n="bookings.empty">Այս օրվա համար ամրագրումներ չկան։</p>
       </section>
 
       <section class="card">
-        <h2>Սպասման ցուցակ</h2>
+        <h2 data-i18n="wl.title">Սպասման ցուցակ</h2>
         <div class="table-scroll">
           <table class="list">
             <thead>
-              <tr><th>Ցանկալի ժամ</th><th>Անուն</th><th>Հյուրեր</th><th>Կոնտակտ</th><th>Նշումներ</th><th>Ազատ սեղան</th><th>Կարգավիճակ</th><th></th></tr>
+              <tr>
+                <th data-i18n="wl.time">Ցանկալի ժամ</th><th data-i18n="f.name">Անուն</th><th data-i18n="f.guests">Հյուրեր</th>
+                <th data-i18n="th.contact">Կոնտակտ</th><th data-i18n="f.notes">Նշումներ</th><th data-i18n="wl.freeTable">Ազատ սեղան</th>
+                <th data-i18n="th.status">Կարգավիճակ</th><th></th>
+              </tr>
             </thead>
             <tbody id="wl-rows"></tbody>
           </table>
         </div>
-        <p class="muted" id="wl-empty">Այս օրվա համար սպասողներ չկան։</p>
+        <p class="muted" id="wl-empty" data-i18n="wl.empty">Այս օրվա համար սպասողներ չկան։</p>
       </section>
     </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/availability.js"></script>
   <script src="js/store.js"></script>
   <script src="js/ui.js"></script>

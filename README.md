@@ -1,6 +1,6 @@
 # Table & Book
 
-A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build step. The interface is in Armenian. Bookings are shared across all devices through a free Supabase database; see **[SETUP.md](SETUP.md)** (in Russian) to connect it.
+A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build step. The interface is in Armenian, Russian and English, with a switcher in the header (translations in [`js/i18n.js`](js/i18n.js)). Bookings are shared across all devices through a free Supabase database; see **[SETUP.md](SETUP.md)** (in Russian) to connect it.
 
 ## Features
 
@@ -52,6 +52,7 @@ The repo is private, so use Netlify (free, works with private repos): import the
 
 - The server checks for double bookings, but not that the chosen table is big enough for the party; that check runs in the browser.
 - Anyone can create bookings without signing in, as with any public booking form.
+- Confirmation and reminder emails are always in Armenian, whatever language the guest used on the site.
 
 ## Project layout
 
@@ -65,6 +66,7 @@ supabase/schema.sql Database tables, security rules and functions
 supabase/emails.sql Confirmation and reminder emails (pg_net + pg_cron + Resend)
 SETUP.md            Setup guide for Supabase and Netlify (Russian)
 js/availability.js  Slot and table allocation logic
+js/i18n.js          Translations (hy, ru, en) and the language switcher
 js/ui.js            Shared helpers
 js/app.js           Guest page logic
 js/admin.js         Staff page logic

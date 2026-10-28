@@ -1,6 +1,7 @@
 // Staff page: day view of bookings, floor timeline, seat/cancel actions.
 (function () {
-  const { $, esc, formatDate, statusLabel } = TB.ui;
+  const { $, esc, formatDate, statusLabel, areaName } = TB.ui;
+  const { t } = TB.i18n;
   const av = TB.availability;
   const cfg = TB.config;
 
@@ -10,14 +11,21 @@
 
   async function init() {
     $("brand").textContent = cfg.restaurantName;
+    document.title = t("admin.title");
     if (local) {
       // Without Supabase there are no accounts, just the PIN from config.js.
       $("email-label").classList.add("hidden");
-      $("password-label").textContent = "PIN կոդ";
+      $("password-label").dataset.i18n = "f.pin";
+      TB.i18n.apply();
     } else {
       $("staff-email").required = true;
     }
     $("pin-form").addEventListener("submit", signIn);
+    TB.i18n.onChange(() => {
+      document.title = t("admin.title");
+      if ($("pin-error").dataset.key) $("pin-error").textContent = t($("pin-error").dataset.key);
+      if (!$("dashboard").classList.contains("hidden")) render();
+    });
     try {
       if (await TB.store.isSignedIn()) open();
     } catch (err) {
@@ -30,18 +38,19 @@
     const btn = $("pin-form").querySelector('button[type="submit"]');
     btn.disabled = true;
     let ok = false;
-    let message = local ? "Սխալ PIN կոդ։" : "Սխալ էլ. փոստ կամ գաղտնաբառ, կամ այս հաշիվը աշխատակազմի ցուցակում չէ։";
+    let key = local ? "login.wrongPin" : "login.wrongPassword";
     try {
       ok = await TB.store.signIn($("staff-email").value.trim(), $("pin").value);
     } catch (err) {
-      message = "Կապի սխալ։ Ստուգեք ինտերնետը և նորից փորձեք։";
+      key = "msg.network";
     }
     btn.disabled = false;
     if (ok) {
       $("pin").value = "";
       open();
     } else {
-      $("pin-error").textContent = message;
+      $("pin-error").dataset.key = key;
+      $("pin-error").textContent = t(key);
       $("pin-error").classList.remove("hidden");
     }
   }
@@ -87,7 +96,7 @@
       [all, waitlist] = await Promise.all([TB.store.listForDate(date), TB.store.waitlistForDate(date)]);
     } catch (err) {
       console.error(err);
-      if (id === renderId) $("stats").textContent = "Կապի սխալ։ Ստուգեք ինտերնետը։";
+      if (id === renderId) $("stats").textContent = t("stats.network");
       return;
     }
     if (id !== renderId) return;
@@ -95,19 +104,18 @@
     const active = all.filter((b) => b.status !== "cancelled");
     const covers = active.reduce((n, b) => n + b.partySize, 0);
     const waiting = waitlist.filter((w) => w.status === "waiting" || w.status === "contacted").length;
+    const stat = (n, key) => "<span><strong>" + n + "</strong> " + esc(t(key, { n })) + "</span>";
 
     $("stats").innerHTML =
-      "<span><strong>" + active.length + "</strong> ամրագրում</span>" +
-      "<span><strong>" + covers + "</strong> հյուր</span>" +
-      "<span><strong>" + waiting + "</strong> սպասող</span>" +
+      stat(active.length, "stats.bookings") +
+      stat(covers, "stats.guests") +
+      stat(waiting, "stats.waiting") +
       "<span>" + esc(formatDate(date)) + "</span>";
 
     renderRows(all);
     renderTimeline(date, active);
     renderWaitlist(date, waitlist, active);
   }
-
-  const WAITLIST_STATUS = { waiting: "Սպասում է", contacted: "Կապ է հաստատվել", booked: "Ամրագրվել է", removed: "Հեռացված" };
 
   // Free table for a waitlist entry right now, e.g. "19:30 · T5", or "" if none.
   function freeTableFor(date, w, active) {
@@ -124,14 +132,14 @@
     $("wl-rows").innerHTML = list.map((w) => {
       const free = done(w) ? "" : freeTableFor(date, w, active);
       return '<tr class="wl-' + esc(w.status) + '">' +
-        "<td>" + (w.time ? esc(w.time) : "Ցանկացած") + "</td>" +
+        "<td>" + esc(w.time || t("wl.any")) + "</td>" +
         "<td>" + esc(w.name) + "</td>" +
         "<td>" + w.partySize + "</td>" +
         '<td class="small"><a href="tel:' + esc(w.phone.replace(/[^0-9+]/g, "")) + '">' + esc(w.phone) + "</a>" +
           (w.email ? "<br>" + esc(w.email) : "") + "</td>" +
         '<td class="small">' + esc(w.notes || "") + "</td>" +
-        "<td>" + (free ? '<span class="badge free">' + esc(free) + "</span>" : done(w) ? "" : '<span class="muted small">չկա</span>') + "</td>" +
-        '<td><span class="badge ' + esc(w.status) + '">' + esc(WAITLIST_STATUS[w.status] || w.status) + "</span></td>" +
+        "<td>" + (free ? '<span class="badge free">' + esc(free) + "</span>" : done(w) ? "" : '<span class="muted small">' + esc(t("wl.noFree")) + "</span>") + "</td>" +
+        '<td><span class="badge ' + esc(w.status) + '">' + esc(t("wl.status." + w.status)) + "</span></td>" +
         '<td class="nowrap">' + waitlistActions(w) + "</td>" +
         "</tr>";
     }).join("");
@@ -143,7 +151,7 @@
           await TB.store.setWaitlistStatus(Number(btn.dataset.wl), btn.dataset.status);
         } catch (err) {
           console.error(err);
-          alert("Կապի սխալ։ Ստուգեք ինտերնետը և նորից փորձեք։");
+          alert(t("msg.network"));
         }
         render();
       });
@@ -151,11 +159,11 @@
   }
 
   function waitlistActions(w) {
-    const btn = (status, label, cls) =>
-      '<button type="button" class="btn small ' + cls + '" data-wl="' + w.id + '" data-status="' + status + '">' + label + "</button>";
-    if (w.status === "waiting") return btn("contacted", "Կապ հաստատվեց", "") + " " + btn("booked", "Ամրագրվեց", "ghost") + " " + btn("removed", "Հեռացնել", "danger");
-    if (w.status === "contacted") return btn("booked", "Ամրագրվեց", "") + " " + btn("removed", "Հեռացնել", "danger") + " " + btn("waiting", "Հետ", "ghost");
-    return btn("waiting", "Վերականգնել", "ghost");
+    const btn = (status, key, cls) =>
+      '<button type="button" class="btn small ' + cls + '" data-wl="' + w.id + '" data-status="' + status + '">' + esc(t(key)) + "</button>";
+    if (w.status === "waiting") return btn("contacted", "wl.btn.contacted", "") + " " + btn("booked", "wl.btn.booked", "ghost") + " " + btn("removed", "wl.btn.removed", "danger");
+    if (w.status === "contacted") return btn("booked", "wl.btn.booked", "") + " " + btn("removed", "wl.btn.removed", "danger") + " " + btn("waiting", "btn.back", "ghost");
+    return btn("waiting", "wl.btn.restore", "ghost");
   }
 
   function renderRows(bookings) {
@@ -177,13 +185,13 @@
     $("rows").querySelectorAll("button[data-ref]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const { ref, status } = btn.dataset;
-        if (status === "cancelled" && !confirm("Չեղարկե՞լ " + ref + " ամրագրումը։")) return;
+        if (status === "cancelled" && !confirm(t("confirmCancelRef", { ref }))) return;
         btn.disabled = true;
         try {
           await TB.store.setStatus(ref, status);
         } catch (err) {
           console.error(err);
-          alert("Կապի սխալ։ Ստուգեք ինտերնետը և նորից փորձեք։");
+          alert(t("msg.network"));
         }
         render();
       });
@@ -191,10 +199,10 @@
   }
 
   function actions(b) {
-    const btn = (status, label, cls) =>
-      '<button type="button" class="btn small ' + cls + '" data-ref="' + esc(b.ref) + '" data-status="' + status + '">' + label + "</button>";
-    if (b.status === "confirmed") return btn("seated", "Ժամանել է", "") + " " + btn("cancelled", "Չեղարկել", "danger");
-    if (b.status === "seated") return btn("confirmed", "Հետ", "ghost");
+    const btn = (status, key, cls) =>
+      '<button type="button" class="btn small ' + cls + '" data-ref="' + esc(b.ref) + '" data-status="' + status + '">' + esc(t(key)) + "</button>";
+    if (b.status === "confirmed") return btn("seated", "btn.seat", "") + " " + btn("cancelled", "btn.cancel", "danger");
+    if (b.status === "seated") return btn("confirmed", "btn.back", "ghost");
     return "";
   }
 
@@ -202,7 +210,7 @@
     const el = $("timeline");
     const times = av.startTimes(date);
     if (times.length === 0) {
-      el.innerHTML = '<p class="muted">Այս օրը փակ ենք։</p>';
+      el.innerHTML = '<p class="muted">' + esc(t("timeline.closed")) + "</p>";
       return;
     }
     const start = times[0];
@@ -211,19 +219,19 @@
     const pct = (m) => ((m - start) / span) * 100;
 
     let ticks = "";
-    for (let t = Math.ceil(start / 60) * 60; t < end; t += 60) {
-      ticks += '<span class="tick-label" style="left:' + pct(t) + '%">' + av.toHHMM(t) + "</span>";
+    for (let m = Math.ceil(start / 60) * 60; m < end; m += 60) {
+      ticks += '<span class="tick-label" style="left:' + pct(m) + '%">' + av.toHHMM(m) + "</span>";
     }
 
     let html = '<div class="tl-row tl-head"><div class="tl-label"></div><div class="tl-track">' + ticks + "</div></div>";
-    for (const t of cfg.tables) {
-      const blocks = bookings.filter((b) => b.tableId === t.id).map((b) => {
+    for (const table of cfg.tables) {
+      const blocks = bookings.filter((b) => b.tableId === table.id).map((b) => {
         const s = av.toMin(b.time);
         return '<div class="tl-block ' + esc(b.status) + '" style="left:' + pct(s) + "%;width:" +
           (cfg.slotDurationMin / span) * 100 + '%" title="' + esc(b.time + " " + b.name + " (" + b.partySize + ")") + '">' +
           esc(b.time) + " " + esc(b.name) + " · " + b.partySize + "</div>";
       }).join("");
-      html += '<div class="tl-row"><div class="tl-label">' + esc(t.id) + ' <span class="muted small">' + t.seats + " տեղ · " + esc(t.area) +
+      html += '<div class="tl-row"><div class="tl-label">' + esc(table.id) + ' <span class="muted small">' + esc(t("seats", { n: table.seats })) + " · " + esc(areaName(table.area)) +
         '</span></div><div class="tl-track">' + blocks + "</div></div>";
     }
     el.innerHTML = html;
