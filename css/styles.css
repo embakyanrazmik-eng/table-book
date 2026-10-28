@@ -125,6 +125,10 @@ input:focus, select:focus, textarea:focus, .slot:focus-visible, .btn:focus-visib
 .slot:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
 .slot:disabled { border-color: var(--line); background: transparent; color: var(--muted); text-decoration: line-through; cursor: not-allowed; opacity: .6; }
 
+.waitlist-cta { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.waitlist-cta p { margin: 0; flex: 1 1 260px; color: var(--muted); }
+.waitlist-cta.prominent { border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); padding: 14px; }
+.waitlist-cta.prominent p { color: var(--text); }
 .summary { background: var(--accent-soft); color: var(--accent); padding: 10px 14px; border-radius: 8px; font-weight: 600; }
 
 .confirmation { text-align: center; padding: 16px 0; }
@@ -135,10 +139,17 @@ input:focus, select:focus, textarea:focus, .slot:focus-visible, .btn:focus-visib
 .booking-box p { margin: 4px 0; }
 .booking-box .btn { margin-top: 10px; }
 
-.badge { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: .8rem; font-weight: 600; text-transform: capitalize; }
+.badge { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: .8rem; font-weight: 600; }
 .badge.confirmed { background: var(--accent-soft); color: var(--accent); }
 .badge.seated { background: var(--ok-soft); color: var(--ok); }
 .badge.cancelled { background: var(--danger-soft); color: var(--danger); }
+.badge.waiting { background: var(--warn-soft); color: var(--warn); }
+.badge.contacted { background: var(--accent-soft); color: var(--accent); }
+.badge.booked, .badge.free { background: var(--ok-soft); color: var(--ok); }
+.badge.removed { background: var(--danger-soft); color: var(--danger); }
+.badge.free { white-space: nowrap; }
+table.list a { color: var(--accent); }
+table.list tr.wl-booked td, table.list tr.wl-removed td { color: var(--muted); }
 
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }

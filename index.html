@@ -37,6 +37,43 @@
         <h2 class="step-title">Ազատ ժամեր</h2>
         <p class="muted" id="slots-msg"></p>
         <div class="slots" id="slots"></div>
+        <div class="waitlist-cta hidden" id="waitlist-cta">
+          <p>Չե՞ք գտել հարմար ժամ։ Թողեք ձեր տվյալները, և մենք կկապվենք ձեզ հետ, երբ սեղան ազատվի։</p>
+          <button type="button" class="btn ghost" id="waitlist-btn">Գրանցվել սպասման ցուցակում</button>
+        </div>
+      </div>
+
+      <form id="waitlist-form" class="hidden" autocomplete="on">
+        <h2 class="step-title">Սպասման ցուցակ</h2>
+        <p class="summary" id="waitlist-summary"></p>
+        <div class="grid">
+          <label class="full">Ցանկալի ժամ
+            <select id="wl-time"></select>
+          </label>
+          <label>Անուն
+            <input type="text" id="wl-name" name="name" required maxlength="80">
+          </label>
+          <label>Հեռախոս
+            <input type="tel" id="wl-phone" name="tel" required pattern="[0-9+()\-\s]{6,20}">
+          </label>
+          <label class="full"><span>Էլ. փոստ <span class="muted">(ըստ ցանկության)</span></span>
+            <input type="email" id="wl-email" name="email">
+          </label>
+          <label class="full"><span>Նշումներ <span class="muted">(ըստ ցանկության)</span></span>
+            <textarea id="wl-notes" rows="2" maxlength="300"></textarea>
+          </label>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn ghost" id="wl-back">Հետ</button>
+          <button type="submit" class="btn">Գրանցվել</button>
+        </div>
+      </form>
+
+      <div id="waitlist-done" class="hidden confirmation">
+        <div class="tick" aria-hidden="true">&#10003;</div>
+        <h2>Դուք սպասման ցուցակում եք</h2>
+        <p id="waitlist-done-text"></p>
+        <button type="button" class="btn" id="wl-done-btn">Լավ</button>
       </div>
 
       <form id="details-form" class="hidden" autocomplete="on">

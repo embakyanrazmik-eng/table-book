@@ -9,12 +9,14 @@ A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build 
 - Book with name, phone, email and special requests; get a 6-character reference
 - Look up a booking by reference + email and cancel it
 - Receive a confirmation email with the booking code, and a reminder the day before (Supabase + Resend, see `supabase/emails.sql`)
+- Join a waitlist (preferred time or any time) when no table suits them
 - Sign in with an emailed link to see and cancel all their bookings (Supabase mode; instant without a link in local mode)
 
 **Staff** (`admin.html`, email + password sign-in; PIN when Supabase isn't set up)
 - Day view with booking count and covers
 - Floor timeline showing which table is held when
 - Mark guests as seated, or cancel bookings
+- Waitlist for the day, flagged when a suitable table is free; mark entries contacted, booked or removed
 
 **Availability rules**
 - Each booking holds a table for `slotDurationMin` (default 2 hours)

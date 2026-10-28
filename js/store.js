@@ -14,6 +14,15 @@ TB.store = (function () {
     const KEY = "tablebook.bookings.v1";
     const SESSION = "tablebook.staff";
     const GUEST = "tablebook.guest";
+    const WAITLIST = "tablebook.waitlist.v1";
+
+    function readWaitlist() {
+      try {
+        return JSON.parse(localStorage.getItem(WAITLIST)) || [];
+      } catch (e) {
+        return [];
+      }
+    }
 
     function readAll() {
       try {
@@ -106,6 +115,23 @@ TB.store = (function () {
       },
       async guestSignOut() {
         sessionStorage.removeItem(GUEST);
+      },
+      // Waitlist entries: {id, date, time (null = any time), partySize, name, phone, email, notes, status}.
+      async joinWaitlist(entry) {
+        const list = readWaitlist();
+        const id = list.reduce((max, w) => Math.max(max, w.id), 0) + 1;
+        list.push({ ...entry, id, status: "waiting", createdAt: new Date().toISOString() });
+        localStorage.setItem(WAITLIST, JSON.stringify(list));
+        return id;
+      },
+      async waitlistForDate(date) {
+        return readWaitlist().filter((w) => w.date === date);
+      },
+      async setWaitlistStatus(id, status) {
+        const list = readWaitlist();
+        const w = list.find((x) => x.id === id);
+        if (w) w.status = status;
+        localStorage.setItem(WAITLIST, JSON.stringify(list));
       },
     };
   }
@@ -203,6 +229,30 @@ TB.store = (function () {
       },
       async guestSignOut() {
         await db.auth.signOut();
+      },
+      async joinWaitlist(w) {
+        return check(await db.rpc("join_waitlist", {
+          p_day: w.date, p_start: w.time, p_party: w.partySize,
+          p_name: w.name, p_phone: w.phone, p_email: w.email, p_notes: w.notes,
+        }));
+      },
+      async waitlistForDate(date) {
+        const rows = check(await db.from("waitlist").select("*").eq("day", date).order("created_at"));
+        return rows.map((r) => ({
+          id: r.id,
+          date: r.day,
+          time: r.start_time ? r.start_time.slice(0, 5) : null,
+          partySize: r.party_size,
+          name: r.name,
+          phone: r.phone,
+          email: r.email,
+          notes: r.notes,
+          status: r.status,
+          createdAt: r.created_at,
+        }));
+      },
+      async setWaitlistStatus(id, status) {
+        check(await db.from("waitlist").update({ status }).eq("id", id));
       },
     };
   }

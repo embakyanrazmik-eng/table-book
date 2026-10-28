@@ -8,6 +8,8 @@
   const SLOT_TAKEN = "Ցավոք, այդ ժամն արդեն զբաղված է։ Խնդրում ենք ընտրել այլ ժամ։";
 
   let selectedTime = null;
+  // Slots from the last render, used to offer waitlist times.
+  let lastSlots = [];
 
   function init() {
     $("brand").textContent = cfg.restaurantName;
@@ -32,6 +34,10 @@
     $("new-btn").addEventListener("click", () => { showSlots(); renderSlots(); });
     $("lookup-form").addEventListener("submit", lookup);
     $("signin-form").addEventListener("submit", sendSignInLink);
+    $("waitlist-btn").addEventListener("click", openWaitlist);
+    $("wl-back").addEventListener("click", showSlots);
+    $("waitlist-form").addEventListener("submit", submitWaitlist);
+    $("wl-done-btn").addEventListener("click", showSlots);
     $("guest-signout").addEventListener("click", async () => {
       if ($("email").value === $("guest-email").textContent) $("email").value = "";
       await TB.store.guestSignOut();
@@ -141,6 +147,8 @@
     const box = $("slots");
     box.innerHTML = "";
     selectedTime = null;
+    lastSlots = [];
+    $("waitlist-cta").classList.add("hidden");
 
     if (!date || date < $("date").min || date > $("date").max) {
       $("slots-msg").textContent = "Խնդրում ենք ընտրել ամսաթիվ առաջիկա " + cfg.maxDaysAhead + " օրվա ընթացքում։";
@@ -162,7 +170,11 @@
     if (id !== renderId) return;
 
     const slots = av.slots(date, partySize(), held);
+    lastSlots = slots;
     const open = slots.filter((s) => s.available).length;
+    // Nothing to wait for once every time today has passed.
+    $("waitlist-cta").classList.toggle("hidden", slots.every((s) => s.past));
+    $("waitlist-cta").classList.toggle("prominent", open === 0);
     if (open) {
       $("slots-msg").textContent = formatDate(date) + " · " + guests(partySize());
     } else if (slots.every((s) => s.past)) {
@@ -191,8 +203,59 @@
     $("name").focus();
   }
 
+  function openWaitlist() {
+    const select = $("wl-time");
+    select.innerHTML = "";
+    select.add(new Option("Ցանկացած ժամ", ""));
+    // Free times can simply be booked, so offer only the busy ones.
+    for (const s of lastSlots) {
+      if (!s.past && !s.available) select.add(new Option(s.time, s.time));
+    }
+    $("waitlist-summary").textContent = formatDate($("date").value) + " · " + guests(partySize());
+    // Reuse what the guest may have typed in the booking form.
+    for (const f of ["name", "phone", "email"]) {
+      if (!$("wl-" + f).value) $("wl-" + f).value = $(f).value;
+    }
+    $("slots-area").classList.add("hidden");
+    $("search-form").classList.add("hidden");
+    $("waitlist-form").classList.remove("hidden");
+    $("wl-name").focus();
+  }
+
+  async function submitWaitlist(e) {
+    e.preventDefault();
+    const submit = $("waitlist-form").querySelector('button[type="submit"]');
+    submit.disabled = true;
+    const entry = {
+      date: $("date").value,
+      time: $("wl-time").value || null,
+      partySize: partySize(),
+      name: $("wl-name").value.trim(),
+      phone: $("wl-phone").value.trim(),
+      email: $("wl-email").value.trim().toLowerCase(),
+      notes: $("wl-notes").value.trim(),
+    };
+    try {
+      await TB.store.joinWaitlist(entry);
+    } catch (err) {
+      console.error(err);
+      alert(NETWORK_ERROR);
+      return;
+    } finally {
+      submit.disabled = false;
+    }
+    $("waitlist-form").reset();
+    $("waitlist-form").classList.add("hidden");
+    $("waitlist-done-text").textContent =
+      formatDate(entry.date) + ", " + (entry.time ? "ժամը " + entry.time : "ցանկացած ժամ") + " · " + guests(entry.partySize) +
+      "։ Երբ սեղան ազատվի, կզանգահարենք " + entry.phone + " համարով։";
+    $("waitlist-done").classList.remove("hidden");
+  }
+
   function showSlots() {
     $("details-form").classList.add("hidden");
+    $("waitlist-form").classList.add("hidden");
+    $("waitlist-done").classList.add("hidden");
     $("confirmation").classList.add("hidden");
     $("slots-area").classList.remove("hidden");
     $("search-form").classList.remove("hidden");

@@ -118,3 +118,48 @@ begin
   return found;
 end;
 $$;
+
+-- Waitlist: guests leave their contacts when no table suits them, and staff
+-- call them when one frees up. Guests can only add entries, never read them.
+create table if not exists public.waitlist (
+  id         bigint generated always as identity primary key,
+  day        date not null,
+  start_time time,  -- null means any time that day
+  party_size int  not null check (party_size between 1 and 50),
+  name       text not null check (char_length(name) between 1 and 80),
+  phone      text not null check (char_length(phone) between 3 and 30),
+  email      text not null default '' check (char_length(email) <= 200),
+  notes      text not null default '' check (char_length(notes) <= 300),
+  status     text not null default 'waiting' check (status in ('waiting', 'contacted', 'booked', 'removed')),
+  created_at timestamptz not null default now()
+);
+create index if not exists waitlist_day_idx on public.waitlist (day);
+
+alter table public.waitlist enable row level security;
+
+drop policy if exists "staff read waitlist" on public.waitlist;
+create policy "staff read waitlist" on public.waitlist
+  for select to authenticated using (public.is_staff());
+
+drop policy if exists "staff update waitlist" on public.waitlist;
+create policy "staff update waitlist" on public.waitlist
+  for update to authenticated using (public.is_staff()) with check (public.is_staff());
+
+create or replace function public.join_waitlist(
+  p_day date, p_start time, p_party int,
+  p_name text, p_phone text, p_email text, p_notes text
+) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare
+  v_id bigint;
+begin
+  if p_day < current_date then
+    raise exception 'past_date';
+  end if;
+  insert into waitlist (day, start_time, party_size, name, phone, email, notes)
+  values (p_day, p_start, p_party, trim(p_name), trim(p_phone),
+          lower(trim(coalesce(p_email, ''))), coalesce(trim(p_notes), ''))
+  returning id into v_id;
+  return v_id;
+end;
+$$;
