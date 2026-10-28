@@ -30,14 +30,71 @@ language sql immutable as $$
     '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;');
 $$;
 
--- Same format as the website: "ուրբաթ, 30 հոկտեմբերի 2026 թ."
-create or replace function private.hy_date(d date) returns text
+-- Same formats as the website:
+--   hy "ուրբաթ, 30 հոկտեմբերի 2026 թ."   ru "пятница, 30 октября 2026 г."   en "Friday, 30 October 2026"
+drop function if exists private.hy_date(date);
+create or replace function private.fmt_date(d date, p_lang text) returns text
 language sql immutable as $$
-  select (array['կիրակի', 'երկուշաբթի', 'երեքշաբթի', 'չորեքշաբթի', 'հինգշաբթի', 'ուրբաթ', 'շաբաթ'])[extract(dow from d)::int + 1]
-    || ', ' || extract(day from d)::int || ' '
-    || (array['հունվարի', 'փետրվարի', 'մարտի', 'ապրիլի', 'մայիսի', 'հունիսի', 'հուլիսի',
-              'օգոստոսի', 'սեպտեմբերի', 'հոկտեմբերի', 'նոյեմբերի', 'դեկտեմբերի'])[extract(month from d)::int]
-    || ' ' || extract(year from d)::int || ' թ.';
+  select case p_lang
+    when 'ru' then
+      (array['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'])[extract(dow from d)::int + 1]
+      || ', ' || extract(day from d)::int || ' '
+      || (array['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля',
+                'августа', 'сентября', 'октября', 'ноября', 'декабря'])[extract(month from d)::int]
+      || ' ' || extract(year from d)::int || ' г.'
+    when 'en' then
+      (array['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])[extract(dow from d)::int + 1]
+      || ', ' || extract(day from d)::int || ' '
+      || (array['January', 'February', 'March', 'April', 'May', 'June', 'July',
+                'August', 'September', 'October', 'November', 'December'])[extract(month from d)::int]
+      || ' ' || extract(year from d)::int
+    else
+      (array['կիրակի', 'երկուշաբթի', 'երեքշաբթի', 'չորեքշաբթի', 'հինգշաբթի', 'ուրբաթ', 'շաբաթ'])[extract(dow from d)::int + 1]
+      || ', ' || extract(day from d)::int || ' '
+      || (array['հունվարի', 'փետրվարի', 'մարտի', 'ապրիլի', 'մայիսի', 'հունիսի', 'հուլիսի',
+                'օգոստոսի', 'սեպտեմբերի', 'հոկտեմբերի', 'նոյեմբերի', 'դեկտեմբերի'])[extract(month from d)::int]
+      || ' ' || extract(year from d)::int || ' թ.'
+  end;
+$$;
+
+-- Email wording per language. {name} in "hello" is replaced with the guest's name.
+create or replace function private.email_texts(p_lang text) returns jsonb
+language sql immutable as $$
+  select case p_lang
+    when 'ru' then jsonb_build_object(
+      'subject_confirmation', 'Бронь подтверждена',
+      'subject_reminder',     'Напоминание: ждём вас завтра',
+      'hello',                'Здравствуйте, {name}!',
+      'intro_confirmation',   'Ваш столик забронирован. Ждём вас!',
+      'intro_reminder',       'Напоминаем, что ждём вас завтра. Если не сможете прийти, пожалуйста, отмените бронь.',
+      'date',                 'Дата:',
+      'time',                 'Время:',
+      'guests',               'Гости:',
+      'code',                 'Код брони:',
+      'link',                 'Чтобы посмотреть или отменить бронь, откройте {url} и введите код брони.')
+    when 'en' then jsonb_build_object(
+      'subject_confirmation', 'Your booking is confirmed',
+      'subject_reminder',     'Reminder: see you tomorrow',
+      'hello',                'Hello {name},',
+      'intro_confirmation',   'Your table is booked. We look forward to seeing you!',
+      'intro_reminder',       'Just a reminder that we''re expecting you tomorrow. If you can''t make it, please cancel your booking.',
+      'date',                 'Date:',
+      'time',                 'Time:',
+      'guests',               'Guests:',
+      'code',                 'Booking code:',
+      'link',                 'To view or cancel your booking, visit {url} and use your booking code.')
+    else jsonb_build_object(
+      'subject_confirmation', 'Ամրագրումը հաստատված է',
+      'subject_reminder',     'Հիշեցում. վաղը սպասում ենք ձեզ',
+      'hello',                'Բարև, {name}։',
+      'intro_confirmation',   'Ձեր սեղանն ամրագրված է։ Սպասում ենք ձեզ։',
+      'intro_reminder',       'Հիշեցնում ենք, որ վաղը սպասում ենք ձեզ։ Եթե չեք կարող գալ, խնդրում ենք չեղարկել ամրագրումը։',
+      'date',                 'Ամսաթիվ՝',
+      'time',                 'Ժամ՝',
+      'guests',               'Հյուրեր՝',
+      'code',                 'Ամրագրման կոդ՝',
+      'link',                 'Ամրագրումը դիտելու կամ չեղարկելու համար այցելեք {url} և օգտագործեք ամրագրման կոդը։')
+  end;
 $$;
 
 -- Queues one email. Does nothing until the Resend key is saved in Vault.
@@ -61,38 +118,31 @@ begin
 end;
 $$;
 
--- p_kind is 'confirmation' or 'reminder'.
+-- p_kind is 'confirmation' or 'reminder'. Written in the language the guest booked in.
 create or replace function private.booking_email(b public.bookings, p_kind text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  s         private.email_settings;
-  v_subject text;
-  v_intro   text;
-  v_link    text := '';
+  s      private.email_settings;
+  tx     jsonb;
+  v_link text := '';
 begin
   select * into s from private.email_settings where id = 1;
-
-  if p_kind = 'reminder' then
-    v_subject := 'Հիշեցում. վաղը սպասում ենք ձեզ · ' || s.restaurant_name;
-    v_intro   := 'Հիշեցնում ենք, որ վաղը սպասում ենք ձեզ։ Եթե չեք կարող գալ, խնդրում ենք չեղարկել ամրագրումը։';
-  else
-    v_subject := 'Ամրագրումը հաստատված է · ' || s.restaurant_name;
-    v_intro   := 'Ձեր սեղանն ամրագրված է։ Սպասում ենք ձեզ։';
-  end if;
+  tx := private.email_texts(b.lang);
 
   if s.site_url <> '' then
-    v_link := '<p>Ամրագրումը դիտելու կամ չեղարկելու համար այցելեք <a href="' || private.esc(s.site_url) || '">'
-      || private.esc(s.site_url) || '</a> և օգտագործեք ամրագրման կոդը։</p>';
+    v_link := '<p>' || replace(tx ->> 'link', '{url}',
+      '<a href="' || private.esc(s.site_url) || '">' || private.esc(s.site_url) || '</a>') || '</p>';
   end if;
 
-  perform private.send_email(b.email, v_subject,
+  perform private.send_email(b.email,
+    (tx ->> ('subject_' || p_kind)) || ' · ' || s.restaurant_name,
     '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#2b2420">'
-    || '<p>Բարև, ' || private.esc(b.name) || '։</p>'
-    || '<p>' || v_intro || '</p>'
-    || '<p><b>Ամսաթիվ՝</b> ' || private.hy_date(b.day) || '<br>'
-    || '<b>Ժամ՝</b> ' || left(b.start_time::text, 5) || '<br>'
-    || '<b>Հյուրեր՝</b> ' || b.party_size || '<br>'
-    || '<b>Ամրագրման կոդ՝</b> <span style="font-size:20px;letter-spacing:2px;color:#9c3d24">' || b.ref || '</span></p>'
+    || '<p>' || replace(tx ->> 'hello', '{name}', private.esc(b.name)) || '</p>'
+    || '<p>' || (tx ->> ('intro_' || p_kind)) || '</p>'
+    || '<p><b>' || (tx ->> 'date') || '</b> ' || private.fmt_date(b.day, b.lang) || '<br>'
+    || '<b>' || (tx ->> 'time') || '</b> ' || left(b.start_time::text, 5) || '<br>'
+    || '<b>' || (tx ->> 'guests') || '</b> ' || b.party_size || '<br>'
+    || '<b>' || (tx ->> 'code') || '</b> <span style="font-size:20px;letter-spacing:2px;color:#9c3d24">' || b.ref || '</span></p>'
     || v_link
     || '<p>' || private.esc(s.restaurant_name) || '</p>'
     || '</div>');

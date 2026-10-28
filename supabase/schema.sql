@@ -19,6 +19,10 @@ create table if not exists public.bookings (
   status     text not null default 'confirmed' check (status in ('confirmed', 'seated', 'cancelled')),
   created_at timestamptz not null default now()
 );
+-- Site language the guest booked in, so their emails use it. Added separately so
+-- re-running this file upgrades a database created before the column existed.
+alter table public.bookings add column if not exists
+  lang text not null default 'hy' check (lang in ('hy', 'ru', 'en'));
 create index if not exists bookings_day_idx on public.bookings (day);
 
 -- Emails of people allowed into the staff page.
@@ -60,9 +64,11 @@ $$;
 -- Creates a booking and returns its code. Fails with 'slot_taken' if the table
 -- was booked by someone else in the meantime.
 -- 120 must match slotDurationMin in js/config.js.
+-- The older version without p_lang must go, or calls would match two functions.
+drop function if exists public.create_booking(date, time, int, text, text, text, text, text);
 create or replace function public.create_booking(
   p_day date, p_start time, p_party int, p_table text,
-  p_name text, p_phone text, p_email text, p_notes text
+  p_name text, p_phone text, p_email text, p_notes text, p_lang text default 'hy'
 ) returns text
 language plpgsql security definer set search_path = public as $$
 declare
@@ -93,9 +99,10 @@ begin
     exit when not exists (select 1 from bookings where ref = v_ref);
   end loop;
 
-  insert into bookings (ref, day, start_time, party_size, table_id, name, phone, email, notes)
+  insert into bookings (ref, day, start_time, party_size, table_id, name, phone, email, notes, lang)
   values (v_ref, p_day, p_start, p_party, p_table, trim(p_name), trim(p_phone),
-          lower(trim(p_email)), coalesce(trim(p_notes), ''));
+          lower(trim(p_email)), coalesce(trim(p_notes), ''),
+          case when p_lang in ('hy', 'ru', 'en') then p_lang else 'hy' end);
   return v_ref;
 end;
 $$;

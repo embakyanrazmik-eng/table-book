@@ -152,6 +152,7 @@ TB.store = (function () {
         email: r.email,
         notes: r.notes,
         status: r.status,
+        lang: r.lang,
         createdAt: r.created_at,
       };
     }
@@ -170,7 +171,7 @@ TB.store = (function () {
       async create(b) {
         const { data, error } = await db.rpc("create_booking", {
           p_day: b.date, p_start: b.time, p_party: b.partySize, p_table: b.tableId,
-          p_name: b.name, p_phone: b.phone, p_email: b.email, p_notes: b.notes,
+          p_name: b.name, p_phone: b.phone, p_email: b.email, p_notes: b.notes, p_lang: b.lang || "hy",
         });
         if (error && /slot_taken/.test(error.message)) throw new SlotTakenError();
         if (error) throw error;

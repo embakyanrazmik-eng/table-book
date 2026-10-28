@@ -52,7 +52,7 @@ The repo is private, so use Netlify (free, works with private repos): import the
 
 - The server checks for double bookings, but not that the chosen table is big enough for the party; that check runs in the browser.
 - Anyone can create bookings without signing in, as with any public booking form.
-- Confirmation and reminder emails are always in Armenian, whatever language the guest used on the site.
+- Confirmation and reminder emails use the language the guest booked in, but the Supabase sign-in link email has a single template for everyone.
 
 ## Project layout
 

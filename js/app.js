@@ -327,6 +327,8 @@
       phone: $("phone").value.trim(),
       email: $("email").value.trim().toLowerCase(),
       notes: $("notes").value.trim(),
+      // Confirmation and reminder emails are written in this language.
+      lang: TB.i18n.lang,
     };
 
     let booking;
