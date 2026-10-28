@@ -39,6 +39,9 @@ TB.config = {
   // The anon key is meant to be public; the database rules in supabase/schema.sql protect the data.
   supabaseUrl: "",
   supabaseAnonKey: "",
+  // Set to true once booking emails are set up (supabase/emails.sql, SETUP.md step 7),
+  // so the confirmation screen tells guests to check their inbox.
+  confirmationEmails: false,
   // Staff page PIN, used only when Supabase is not set up. It is not real security.
   adminPin: "1234",
 };

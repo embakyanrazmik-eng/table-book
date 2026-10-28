@@ -246,6 +246,11 @@
       "Շնորհակալություն, " + booking.name + "։ Սպասում ենք ձեզ " + formatDate(booking.date) +
       ", ժամը " + booking.time + "-ին (" + guests(booking.partySize) + ")։";
     $("confirm-ref").textContent = booking.ref;
+    const emailed = cfg.confirmationEmails && TB.store.mode === "supabase";
+    $("confirm-email").classList.toggle("hidden", !emailed);
+    $("confirm-email").textContent = emailed
+      ? "Կոդը և մանրամասներն ուղարկել ենք " + booking.email + " հասցեին։ Այցից մեկ օր առաջ կստանաք հիշեցում։"
+      : "";
     $("confirmation").classList.remove("hidden");
     renderAccount();
   }
