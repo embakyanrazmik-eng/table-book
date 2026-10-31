@@ -1,6 +1,6 @@
 // Guest booking page.
 (function () {
-  const { $, esc, formatDate, guests, statusLabel } = TB.ui;
+  const { $, formatDate, guests } = TB.ui;
   const { t } = TB.i18n;
   const av = TB.availability;
   const cfg = TB.config;
@@ -11,7 +11,6 @@
   // Kept so their messages can be redrawn when the language changes.
   let lastBooking = null;
   let lastWaitlist = null;
-  let signinMsg = null;
 
   function init() {
     $("brand").textContent = cfg.restaurantName;
@@ -33,22 +32,15 @@
     $("details-form").addEventListener("submit", submitBooking);
     $("back-btn").addEventListener("click", showSlots);
     $("new-btn").addEventListener("click", () => { showSlots(); renderSlots(); });
-    $("lookup-form").addEventListener("submit", lookup);
-    $("signin-form").addEventListener("submit", sendSignInLink);
     $("waitlist-btn").addEventListener("click", openWaitlist);
     $("wl-back").addEventListener("click", showSlots);
     $("waitlist-form").addEventListener("submit", submitWaitlist);
     $("wl-done-btn").addEventListener("click", showSlots);
-    $("guest-signout").addEventListener("click", async () => {
-      if ($("email").value === $("guest-email").textContent) $("email").value = "";
-      await TB.store.guestSignOut();
-      renderAccount();
-    });
 
     TB.i18n.onChange(redrawTexts);
     drawStaticTexts();
     renderSlots();
-    renderAccount();
+    prefillEmail();
   }
 
   function drawStaticTexts() {
@@ -67,9 +59,6 @@
     }
     if (lastBooking) showConfirmation(lastBooking);
     if (lastWaitlist) $("waitlist-done-text").textContent = waitlistDoneText(lastWaitlist);
-    if (signinMsg) $("signin-msg").textContent = t(signinMsg.key, signinMsg.params);
-    renderAccount();
-    if ($("lookup-result").innerHTML) lookup();
   }
 
   function atTime(date, time) {
@@ -80,96 +69,15 @@
     return atTime($("date").value, time) + " · " + guests(partySize());
   }
 
-  function setSigninMsg(cls, key, params) {
-    signinMsg = { key, params };
-    $("signin-msg").className = cls;
-    $("signin-msg").textContent = t(key, params);
-  }
-
-  async function sendSignInLink(e) {
-    e.preventDefault();
-    const email = $("signin-email").value.trim();
-    const btn = $("signin-form").querySelector("button");
-    btn.disabled = true;
-    signinMsg = null;
-    $("signin-msg").className = "";
-    $("signin-msg").textContent = "";
-    try {
-      const { instant } = await TB.store.sendSignInLink(email);
-      if (instant) {
-        renderAccount();
-      } else {
-        setSigninMsg("notice", "acc.linkSent", { email });
-      }
-    } catch (err) {
-      console.error(err);
-      setSigninMsg("error", "acc.sendFailed");
-    } finally {
-      btn.disabled = false;
-    }
-  }
-
-  async function renderAccount() {
+  // A guest signed in on the client page shouldn't have to retype their address.
+  async function prefillEmail() {
     let email;
     try {
       email = await TB.store.guestEmail();
     } catch (err) {
-      email = null;
-    }
-    $("signed-out").classList.toggle("hidden", !!email);
-    $("signed-in").classList.toggle("hidden", !email);
-    if (!email) return;
-
-    $("guest-email").textContent = email;
-    // Save the guest retyping their address when booking.
-    if (!$("email").value) $("email").value = email;
-
-    const box = $("my-bookings");
-    let list;
-    try {
-      list = await TB.store.myBookings();
-    } catch (err) {
-      box.innerHTML = '<p class="error">' + esc(t("msg.network")) + "</p>";
       return;
     }
-    if (list.length === 0) {
-      box.innerHTML = '<p class="muted">' + esc(t("acc.empty")) + "</p>";
-      return;
-    }
-
-    const today = av.isoDate(new Date());
-    const key = (b) => b.date + " " + b.time;
-    const isUpcoming = (b) => b.date >= today && b.status !== "cancelled";
-    const upcoming = list.filter(isUpcoming).sort((a, b) => key(a).localeCompare(key(b)));
-    const past = list.filter((b) => !isUpcoming(b)).sort((a, b) => key(b).localeCompare(key(a)));
-
-    const item = (b) =>
-      '<div class="booking-box">' +
-      "<p><strong>" + esc(atTime(b.date, b.time)) + "</strong> · " + esc(guests(b.partySize)) + "</p>" +
-      '<p class="small muted">' + esc(t("lbl.code")) + ' <span class="mono">' + esc(b.ref) + "</span>" + (b.notes ? " · " + esc(b.notes) : "") + "</p>" +
-      '<p><span class="badge ' + esc(b.status) + '">' + esc(statusLabel(b.status)) + "</span></p>" +
-      (b.status === "confirmed" && b.date >= today
-        ? '<button type="button" class="btn danger small" data-cancel="' + esc(b.ref) + '">' + esc(t("btn.cancel")) + "</button>"
-        : "") +
-      "</div>";
-
-    box.innerHTML =
-      (upcoming.length ? '<h3 class="step-title">' + esc(t("acc.upcoming")) + "</h3>" + upcoming.map(item).join("") : "") +
-      (past.length ? '<h3 class="step-title">' + esc(t("acc.past")) + "</h3>" + past.map(item).join("") : "");
-
-    box.querySelectorAll("button[data-cancel]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        if (!confirm(t("confirmCancel"))) return;
-        btn.disabled = true;
-        try {
-          await TB.store.cancel(btn.dataset.cancel, email);
-        } catch (err) {
-          alert(t("msg.network"));
-        }
-        renderAccount();
-        renderSlots();
-      });
-    });
+    if (email && !$("email").value) $("email").value = email;
   }
 
   function partySize() {
@@ -355,7 +263,7 @@
     $("details-form").classList.add("hidden");
     showConfirmation(booking);
     $("confirmation").classList.remove("hidden");
-    renderAccount();
+    prefillEmail();
   }
 
   function showConfirmation(booking) {
@@ -368,45 +276,6 @@
     $("confirm-email").textContent = emailed ? t("conf.emailed", { email: booking.email }) : "";
   }
 
-  async function lookup(e) {
-    if (e) e.preventDefault();
-    const out = $("lookup-result");
-    const ref = $("lookup-ref").value.trim();
-    const email = $("lookup-email").value.trim();
-    let b;
-    try {
-      b = await TB.store.find(ref, email);
-    } catch (err) {
-      out.innerHTML = '<p class="error">' + esc(t("msg.network")) + "</p>";
-      return;
-    }
-    if (!b) {
-      out.innerHTML = '<p class="error">' + esc(t("lookup.notFound")) + "</p>";
-      return;
-    }
-    const cancelled = b.status === "cancelled";
-    out.innerHTML =
-      '<div class="booking-box">' +
-      "<p><strong>" + esc(atTime(b.date, b.time)) + "</strong> · " + esc(guests(b.partySize)) + "</p>" +
-      "<p>" + esc(t("lbl.name")) + " " + esc(b.name) + "</p>" +
-      (b.notes ? "<p>" + esc(t("lbl.notes")) + " " + esc(b.notes) + "</p>" : "") +
-      "<p>" + esc(t("lbl.status")) + ' <span class="badge ' + esc(b.status) + '">' + esc(statusLabel(b.status)) + "</span></p>" +
-      (cancelled ? "" : '<button type="button" class="btn danger" id="cancel-btn">' + esc(t("btn.cancelBooking")) + "</button>") +
-      "</div>";
-    if (!cancelled) {
-      $("cancel-btn").addEventListener("click", async () => {
-        if (!confirm(t("confirmCancel"))) return;
-        try {
-          await TB.store.cancel(ref, email);
-        } catch (err) {
-          alert(t("msg.network"));
-          return;
-        }
-        lookup();
-        renderSlots();
-      });
-    }
-  }
 
   init();
 })();

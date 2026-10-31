@@ -7,10 +7,13 @@ A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build 
 **Guests** (`index.html`)
 - Pick a date and party size and see which start times are free
 - Book with name, phone, email and special requests; get a 6-character reference
-- Look up a booking by reference + email and cancel it
+- Link to the client page from the confirmation
 - Receive a confirmation email with the booking code, and a reminder the day before (Supabase + Resend, see `supabase/emails.sql`)
 - Join a waitlist (preferred time or any time) when no table suits them
+
+**Clients** (`account.html`)
 - Sign in with an emailed link to see and cancel all their bookings (Supabase mode; instant without a link in local mode)
+- Look up a booking by reference + email and cancel it
 
 **Staff** (`admin.html`, email + password sign-in; PIN when Supabase isn't set up)
 - Day view with booking count and covers
@@ -58,6 +61,7 @@ The repo is private, so use Netlify (free, works with private repos): import the
 
 ```
 index.html          Guest booking page
+account.html        Client page: sign-in and bookings
 admin.html          Staff page
 css/styles.css      Styles (light and dark)
 js/config.js        Restaurant settings
@@ -69,6 +73,7 @@ js/availability.js  Slot and table allocation logic
 js/i18n.js          Translations (hy, ru, en) and the language switcher
 js/ui.js            Shared helpers
 js/app.js           Guest page logic
+js/account.js       Client page logic
 js/admin.js         Staff page logic
 serve.ps1           Local static server for Windows
 ```

@@ -11,7 +11,7 @@
     <div class="wrap">
       <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
       <nav>
-        <a href="#account" data-i18n="nav.myBookings">Իմ ամրագրումները</a>
+        <a href="account.html" data-i18n="nav.myBookings">Իմ ամրագրումները</a>
         <a href="admin.html" data-i18n="nav.staff">Աշխատակազմ</a>
         <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / Լեզու / Язык"></div>
       </nav>
@@ -107,43 +107,11 @@
         <p><span data-i18n="conf.refLabel">Ձեր ամրագրման կոդը՝</span> <strong class="ref" id="confirm-ref"></strong></p>
         <p class="muted" data-i18n="conf.keep">Պահեք այս կոդը՝ ամրագրումը փոխելու կամ չեղարկելու համար։</p>
         <p class="notice hidden" id="confirm-email"></p>
-        <button type="button" class="btn" id="new-btn" data-i18n="btn.newBooking">Նոր ամրագրում</button>
-      </div>
-    </section>
-
-    <section class="card" id="account">
-      <h2 data-i18n="nav.myBookings">Իմ ամրագրումները</h2>
-      <div id="signed-out">
-        <p class="muted" data-i18n="acc.intro">Մուտք գործեք էլ. փոստով՝ ձեր բոլոր ամրագրումները տեսնելու և կառավարելու համար։</p>
-        <form id="signin-form" class="row">
-          <label><span data-i18n="f.email">Էլ. փոստ</span>
-            <input type="email" id="signin-email" required autocomplete="email">
-          </label>
-          <button type="submit" class="btn" data-i18n="acc.sendLink">Ստանալ մուտքի հղումը</button>
-        </form>
-        <p id="signin-msg"></p>
-      </div>
-      <div id="signed-in" class="hidden">
-        <div class="row between">
-          <p><span data-i18n="acc.signedInAs">Դուք մուտք եք գործել որպես</span> <strong id="guest-email"></strong></p>
-          <button type="button" class="btn ghost small" id="guest-signout" data-i18n="btn.signOut">Ելք</button>
+        <div class="actions" style="justify-content:center">
+          <a class="btn ghost" href="account.html" data-i18n="nav.myBookings">Իմ ամրագրումները</a>
+          <button type="button" class="btn" id="new-btn" data-i18n="btn.newBooking">Նոր ամրագրում</button>
         </div>
-        <div id="my-bookings"></div>
       </div>
-    </section>
-
-    <section class="card" id="manage">
-      <h2 data-i18n="lookup.title">Գտնել ամրագրումը կոդով</h2>
-      <form id="lookup-form" class="row">
-        <label><span data-i18n="lookup.ref">Ամրագրման կոդ</span>
-          <input type="text" id="lookup-ref" required maxlength="6" data-i18n-placeholder="lookup.refPh" class="upper">
-        </label>
-        <label><span data-i18n="f.email">Էլ. փոստ</span>
-          <input type="email" id="lookup-email" required>
-        </label>
-        <button type="submit" class="btn" data-i18n="btn.find">Գտնել</button>
-      </form>
-      <div id="lookup-result"></div>
     </section>
   </main>
 
