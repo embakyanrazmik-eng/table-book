@@ -17,10 +17,9 @@ A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build 
 - Guests can set or change their password on `account.html`
 - The header shows a single Sign in / Sign out link
 - Local mode keeps demo guest accounts in this browser; staff use any email with the PIN from `config.js` as the password
-- Link to the find-by-code page for guests who don't want to sign in
 
 **Find by code** (`find.html`, no sign-in)
-- Look up a booking by reference + email and cancel it; linked from the sign-in page and the booking confirmation
+- Look up a booking by reference + email and cancel it; linked from the header ("Find booking") and the booking confirmation
 
 **Clients** (`account.html`, signed-in guests)
 - See and cancel all bookings made with their email; set a password
