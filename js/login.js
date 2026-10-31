@@ -1,18 +1,18 @@
-// Sign-in page for guests (email link) and staff (password, or PIN in local mode).
+// Sign-in page for everyone: email + password (staff and guests), an emailed link
+// for guests without a password, and sign-up for new guests.
 (function () {
   const { $ } = TB.ui;
   const { t } = TB.i18n;
   const cfg = TB.config;
 
   const local = TB.store.mode === "local";
-  // "link" for guests, "password" for staff.
-  let mode = "link";
+  // "signin" or "signup".
+  let mode = "signin";
   // Kept so it can be redrawn when the language changes.
   let msg = null;
 
   async function init() {
     $("brand").textContent = cfg.restaurantName;
-    document.title = t("login.title") + " · " + cfg.restaurantName;
 
     // Already signed in, or just back from the emailed link: go straight to the right page.
     const r = await TB.auth.role();
@@ -22,29 +22,34 @@
     }
 
     $("login-form").addEventListener("submit", submit);
-    $("mode-toggle").addEventListener("click", () => setMode(mode === "link" ? "password" : "link"));
+    $("send-link").addEventListener("click", sendLink);
+    $("mode-toggle").addEventListener("click", () => setMode(mode === "signin" ? "signup" : "signin"));
     TB.i18n.onChange(() => {
-      document.title = t("login.title") + " · " + cfg.restaurantName;
+      drawTitle();
       if (msg) $("login-msg").textContent = t(msg.key, msg.params);
     });
-    setMode("link");
+    setMode("signin");
+  }
+
+  function drawTitle() {
+    document.title = t(mode === "signup" ? "login.signupTitle" : "login.title") + " · " + cfg.restaurantName;
   }
 
   function setMode(m) {
     mode = m;
-    const staff = m === "password";
+    const signup = m === "signup";
     setMsg(null);
-    $("password-row").classList.toggle("hidden", !staff);
-    $("login-password").required = staff;
-    // Local mode has no staff accounts, just the PIN from config.js.
-    const hideEmail = staff && local;
-    $("email-label").classList.toggle("hidden", hideEmail);
-    $("login-email").required = !hideEmail;
-    $("password-label").dataset.i18n = local ? "f.pin" : "f.password";
-    $("login-intro").dataset.i18n = !staff ? "acc.intro" : local ? "login.staffIntroPin" : "login.staffIntro";
-    $("login-submit").dataset.i18n = staff ? "btn.signIn" : "acc.sendLink";
-    $("mode-toggle").dataset.i18n = staff ? "login.linkToggle" : local ? "login.staffTogglePin" : "login.staffToggle";
+    $("login-heading").dataset.i18n = signup ? "login.signupTitle" : "login.title";
+    $("login-intro").dataset.i18n = signup ? "login.signupIntro" : "login.intro";
+    $("login-submit").dataset.i18n = signup ? "login.create" : "btn.signIn";
+    $("mode-toggle").dataset.i18n = signup ? "login.toSignin" : "login.toSignup";
+    $("login-password").autocomplete = signup ? "new-password" : "current-password";
+    // Supabase rejects passwords shorter than 6 characters; the staff PIN may be shorter.
+    $("login-password").minLength = signup ? 6 : 0;
+    $("link-row").classList.toggle("hidden", signup);
+    $("local-hint").hidden = !local || signup;
     TB.i18n.apply();
+    drawTitle();
   }
 
   function setMsg(cls, key, params) {
@@ -59,30 +64,54 @@
     btn.disabled = true;
     setMsg(null);
     try {
-      if (mode === "password") await staffSignIn();
-      else await sendLink();
+      if (mode === "signup") await signUp();
+      else await signIn();
     } finally {
       btn.disabled = false;
     }
   }
 
-  async function staffSignIn() {
-    let ok = false;
-    let key = local ? "login.wrongPin" : "login.wrongPassword";
+  async function signIn() {
+    let r;
     try {
-      ok = await TB.store.signIn($("login-email").value.trim(), $("login-password").value);
+      r = await TB.store.passwordSignIn($("login-email").value, $("login-password").value);
     } catch (err) {
-      key = "msg.network";
+      console.error(err);
+      setMsg("error", "msg.network");
+      return;
     }
-    if (ok) {
-      location.href = "admin.html";
-    } else {
-      setMsg("error", key);
-    }
+    if (r) location.href = TB.auth.home(r);
+    else setMsg("error", "login.wrong");
   }
 
-  async function sendLink() {
+  async function signUp() {
     const email = $("login-email").value.trim();
+    const password = $("login-password").value;
+    if (password.length < 6) {
+      setMsg("error", "pw.short");
+      return;
+    }
+    let res;
+    try {
+      res = await TB.store.signUp(email, password);
+    } catch (err) {
+      console.error(err);
+      setMsg("error", "msg.network");
+      return;
+    }
+    if (res.exists) setMsg("error", "login.exists");
+    else if (res.instant) location.href = "account.html";
+    else setMsg("notice", "login.confirmSent", { email });
+  }
+
+  // Guests without a password: only the email field is needed.
+  async function sendLink() {
+    const field = $("login-email");
+    if (!field.reportValidity()) return;
+    const email = field.value.trim();
+    const btn = $("send-link");
+    btn.disabled = true;
+    setMsg(null);
     try {
       const { instant } = await TB.store.sendSignInLink(email);
       if (instant) {
@@ -93,6 +122,8 @@
     } catch (err) {
       console.error(err);
       setMsg("error", "acc.sendFailed");
+    } finally {
+      btn.disabled = false;
     }
   }
 

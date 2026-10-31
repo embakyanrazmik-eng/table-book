@@ -5,8 +5,12 @@
   const av = TB.availability;
   const cfg = TB.config;
 
+  // Kept so it can be redrawn when the language changes.
+  let pwMsg = null;
+
   function init() {
     $("brand").textContent = cfg.restaurantName;
+    $("password-form").addEventListener("submit", savePassword);
     TB.i18n.onChange(redrawTexts);
     drawStaticTexts();
     renderAccount();
@@ -18,7 +22,35 @@
 
   function redrawTexts() {
     drawStaticTexts();
+    if (pwMsg) $("pw-msg").textContent = t(pwMsg);
     renderAccount();
+  }
+
+  // Guests who came in by email link can add a password, or change the one they have.
+  async function savePassword(e) {
+    e.preventDefault();
+    const password = $("new-password").value;
+    if (password.length < 6) {
+      pwMsg = "pw.short";
+      $("pw-msg").className = "error";
+      $("pw-msg").textContent = t(pwMsg);
+      return;
+    }
+    const btn = $("password-form").querySelector("button");
+    btn.disabled = true;
+    try {
+      await TB.store.setPassword(password);
+      pwMsg = "pw.saved";
+      $("pw-msg").className = "notice";
+      $("new-password").value = "";
+    } catch (err) {
+      console.error(err);
+      pwMsg = "msg.network";
+      $("pw-msg").className = "error";
+    } finally {
+      btn.disabled = false;
+    }
+    $("pw-msg").textContent = t(pwMsg);
   }
 
   function atTime(date, time) {
@@ -39,6 +71,8 @@
     }
 
     $("guest-email").textContent = email;
+    // Lets password managers save the new password under the right address.
+    $("pw-username").value = email;
 
     const box = $("my-bookings");
     let list;

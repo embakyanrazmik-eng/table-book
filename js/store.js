@@ -15,6 +15,20 @@ TB.store = (function () {
     const SESSION = "tablebook.staff";
     const GUEST = "tablebook.guest";
     const WAITLIST = "tablebook.waitlist.v1";
+    // Demo guest accounts, {email: password}. Not real security: local mode is for trying the app out.
+    const ACCOUNTS = "tablebook.accounts.v1";
+
+    function readAccounts() {
+      try {
+        return JSON.parse(localStorage.getItem(ACCOUNTS)) || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function writeAccounts(accounts) {
+      localStorage.setItem(ACCOUNTS, JSON.stringify(accounts));
+    }
 
     function readWaitlist() {
       try {
@@ -89,11 +103,34 @@ TB.store = (function () {
         if (b) b.status = status;
         writeAll(all);
       },
-      // Local mode has no accounts; the "password" is the PIN from config.js.
-      async signIn(email, password) {
-        if (password !== cfg.adminPin) return false;
-        sessionStorage.setItem(SESSION, "1");
-        return true;
+      // Guest accounts live in this browser only; staff use any email with the PIN from config.js as the password.
+      async passwordSignIn(email, password) {
+        email = email.trim().toLowerCase();
+        if (readAccounts()[email] === password) {
+          sessionStorage.setItem(GUEST, email);
+          return "guest";
+        }
+        if (password === cfg.adminPin) {
+          sessionStorage.setItem(SESSION, "1");
+          return "staff";
+        }
+        return null;
+      },
+      async signUp(email, password) {
+        email = email.trim().toLowerCase();
+        const accounts = readAccounts();
+        if (accounts[email]) return { exists: true };
+        accounts[email] = password;
+        writeAccounts(accounts);
+        sessionStorage.setItem(GUEST, email);
+        return { instant: true };
+      },
+      async setPassword(password) {
+        const email = sessionStorage.getItem(GUEST);
+        if (!email) return;
+        const accounts = readAccounts();
+        accounts[email] = password;
+        writeAccounts(accounts);
       },
       async isSignedIn() {
         return sessionStorage.getItem(SESSION) === "1";
@@ -191,16 +228,26 @@ TB.store = (function () {
       async setStatus(ref, status) {
         check(await db.from("bookings").update({ status }).eq("ref", ref));
       },
-      async signIn(email, password) {
-        const { data, error } = await db.auth.signInWithPassword({ email, password });
-        if (error) return false;
-        // A valid account that isn't on the staff list sees nothing, so treat it as a failed sign-in.
-        const { data: ok } = await db.rpc("is_staff");
-        if (!ok) {
-          await db.auth.signOut();
-          return false;
-        }
-        return !!data.session;
+      // One password sign-in for everyone: returns "staff", "guest", or null for a wrong email or password.
+      async passwordSignIn(email, password) {
+        const { error } = await db.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+        if (error && error.status >= 400 && error.status < 500) return null;
+        if (error) throw error;
+        const { data: staff } = await db.rpc("is_staff");
+        return staff ? "staff" : "guest";
+      },
+      // Returns {exists} for a taken address, else {instant}: false means a confirmation email was sent.
+      async signUp(email, password) {
+        const back = location.protocol.startsWith("http") ? location.origin + location.pathname : undefined;
+        const { data, error } = await db.auth.signUp({ email: email.trim().toLowerCase(), password, options: { emailRedirectTo: back } });
+        if (error && /already/i.test(error.message)) return { exists: true };
+        if (error) throw error;
+        // With email confirmation on, Supabase hides taken addresses by returning a user with no identities.
+        if (data.user && data.user.identities && data.user.identities.length === 0) return { exists: true };
+        return { instant: !!data.session };
+      },
+      async setPassword(password) {
+        check(await db.auth.updateUser({ password }));
       },
       async isSignedIn() {
         const { data } = await db.auth.getSession();

@@ -12,16 +12,18 @@ A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build 
 - Join a waitlist (preferred time or any time) when no table suits them
 
 **Sign-in** (`login.html`, one page for everyone)
-- Guests get an emailed sign-in link (Supabase mode; instant without a link in local mode)
-- Staff open "Staff? Sign in with a password" and use email + password (PIN in local mode)
-- After sign-in each person goes to their own page: staff to `admin.html`, guests to `account.html`; the header shows a single Sign in / Sign out link
+- One form with email + password for staff and guests; after sign-in staff go to `admin.html`, guests to `account.html`
+- Guests without a password get an emailed sign-in link instead (Supabase mode; instant in local mode), or sign up with email + password
+- Guests can set or change their password on `account.html`
+- The header shows a single Sign in / Sign out link
+- Local mode keeps demo guest accounts in this browser; staff use any email with the PIN from `config.js` as the password
 - Link to the find-by-code page for guests who don't want to sign in
 
 **Find by code** (`find.html`, no sign-in)
 - Look up a booking by reference + email and cancel it; linked from the sign-in page and the booking confirmation
 
 **Clients** (`account.html`, signed-in guests)
-- See and cancel all bookings made with their email
+- See and cancel all bookings made with their email; set a password
 
 **Staff** (`admin.html`, signed-in staff only)
 - Day view with booking count and covers

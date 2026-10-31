@@ -29,6 +29,19 @@
       <a class="btn" href="index.html" data-i18n="btn.newBooking">Նոր ամրագրում</a>
       <div id="my-bookings"></div>
     </section>
+
+    <section class="card narrow" id="password-box">
+      <h2 data-i18n="f.password">Գաղտնաբառ</h2>
+      <p class="muted" data-i18n="pw.intro">Սահմանեք գաղտնաբառ՝ հաջորդ անգամ առանց նամակի մուտք գործելու համար։</p>
+      <form id="password-form" class="login-form">
+        <input type="email" id="pw-username" autocomplete="username" hidden>
+        <label><span data-i18n="f.newPassword">Նոր գաղտնաբառ</span>
+          <input type="password" id="new-password" required minlength="6" autocomplete="new-password">
+        </label>
+        <button type="submit" class="btn" data-i18n="pw.save">Պահպանել գաղտնաբառը</button>
+      </form>
+      <p id="pw-msg"></p>
+    </section>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>

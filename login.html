@@ -21,19 +21,22 @@
 
   <main class="wrap">
     <section class="card narrow" id="login">
-      <h2 data-i18n="login.title">Մուտք</h2>
-      <p class="muted" id="login-intro" data-i18n="acc.intro">Մուտք գործեք էլ. փոստով՝ ձեր բոլոր ամրագրումները տեսնելու և կառավարելու համար։</p>
+      <h2 id="login-heading" data-i18n="login.title">Մուտք</h2>
+      <p class="muted" id="login-intro" data-i18n="login.intro">Մուտք գործեք էլ. փոստով և գաղտնաբառով։</p>
       <form id="login-form" class="login-form">
-        <label id="email-label"><span data-i18n="f.email">Էլ. փոստ</span>
+        <label><span data-i18n="f.email">Էլ. փոստ</span>
           <input type="email" id="login-email" required autocomplete="email">
         </label>
-        <label id="password-row" class="hidden"><span id="password-label" data-i18n="f.password">Գաղտնաբառ</span>
-          <input type="password" id="login-password" autocomplete="current-password">
+        <label><span data-i18n="f.password">Գաղտնաբառ</span>
+          <input type="password" id="login-password" required autocomplete="current-password">
         </label>
-        <button type="submit" class="btn" id="login-submit" data-i18n="acc.sendLink">Ստանալ մուտքի հղումը</button>
+        <button type="submit" class="btn" id="login-submit" data-i18n="btn.signIn">Մուտք</button>
       </form>
       <p id="login-msg"></p>
-      <p class="small"><button type="button" class="link-btn" id="mode-toggle" data-i18n="login.staffToggle">Աշխատակի՞ց եք։ Մուտք գաղտնաբառով</button></p>
+      <p class="small" id="link-row"><span data-i18n="login.noPassword">Գաղտնաբառ չունե՞ք։</span>
+        <button type="button" class="link-btn" id="send-link" data-i18n="acc.sendLink">Ստանալ մուտքի հղումը</button></p>
+      <p class="small"><button type="button" class="link-btn" id="mode-toggle" data-i18n="login.toSignup">Չունե՞ք հաշիվ։ Գրանցվել</button></p>
+      <p class="small muted" id="local-hint" hidden data-i18n="login.localHint"></p>
       <p class="small"><a href="find.html" data-i18n="lookup.link">Գտնել ամրագրումը կոդով՝ առանց մուտքի</a></p>
     </section>
   </main>
