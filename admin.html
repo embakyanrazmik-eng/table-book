@@ -12,26 +12,14 @@
       <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
       <nav>
         <a href="index.html" data-i18n="nav.guestPage">Հյուրերի էջ</a>
+        <a href="login.html" id="auth-link" data-i18n="nav.signIn">Մուտք</a>
+        <button type="button" class="nav-btn hidden" id="auth-signout" data-i18n="btn.signOut">Ելք</button>
         <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / Լեզու / Язык"></div>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
-    <section class="card narrow" id="login">
-      <h2 data-i18n="login.title">Աշխատակազմի մուտք</h2>
-      <form id="pin-form" class="login-form">
-        <label id="email-label"><span data-i18n="f.email">Էլ. փոստ</span>
-          <input type="email" id="staff-email" autocomplete="username">
-        </label>
-        <label><span id="password-label" data-i18n="f.password">Գաղտնաբառ</span>
-          <input type="password" id="pin" required autocomplete="current-password">
-        </label>
-        <button type="submit" class="btn" data-i18n="btn.signIn">Մուտք</button>
-      </form>
-      <p class="error hidden" id="pin-error"></p>
-    </section>
-
     <div id="dashboard" class="hidden">
       <section class="card">
         <div class="row between">
@@ -40,7 +28,6 @@
             <label><span data-i18n="f.date">Ամսաթիվ</span> <input type="date" id="admin-date"></label>
             <button type="button" class="btn ghost" id="next-day" data-i18n-aria="day.next">&rarr;</button>
             <button type="button" class="btn ghost" id="today" data-i18n="btn.today">Այսօր</button>
-            <button type="button" class="btn ghost" id="sign-out" data-i18n="btn.signOut">Ելք</button>
           </div>
           <div class="stats" id="stats"></div>
         </div>
@@ -93,6 +80,7 @@
   <script src="js/availability.js"></script>
   <script src="js/store.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
   <script src="js/admin.js"></script>
 </body>
 </html>

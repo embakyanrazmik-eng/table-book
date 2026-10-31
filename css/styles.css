@@ -105,6 +105,10 @@ input:focus, select:focus, textarea:focus, .slot:focus-visible, .btn:focus-visib
 
 .login-form { display: flex; flex-direction: column; gap: 12px; }
 .login-form .btn { align-self: flex-start; }
+.nav-btn, .link-btn { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.nav-btn { color: var(--muted); font-size: .95rem; }
+.nav-btn:hover { color: var(--text); }
+.link-btn { color: var(--accent); text-decoration: underline; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .row.between { justify-content: space-between; align-items: center; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }

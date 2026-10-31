@@ -12,62 +12,25 @@
   async function init() {
     $("brand").textContent = cfg.restaurantName;
     document.title = t("admin.title");
-    if (local) {
-      // Without Supabase there are no accounts, just the PIN from config.js.
-      $("email-label").classList.add("hidden");
-      $("password-label").dataset.i18n = "f.pin";
-      TB.i18n.apply();
-    } else {
-      $("staff-email").required = true;
-    }
-    $("pin-form").addEventListener("submit", signIn);
     TB.i18n.onChange(() => {
       document.title = t("admin.title");
-      if ($("pin-error").dataset.key) $("pin-error").textContent = t($("pin-error").dataset.key);
       if (!$("dashboard").classList.contains("hidden")) render();
     });
-    try {
-      if (await TB.store.isSignedIn()) open();
-    } catch (err) {
-      console.error(err);
+    // Signing in happens on the shared sign-in page, which sends guests on to their own page.
+    if ((await TB.auth.role()) !== "staff") {
+      location.replace("login.html");
+      return;
     }
-  }
-
-  async function signIn(e) {
-    e.preventDefault();
-    const btn = $("pin-form").querySelector('button[type="submit"]');
-    btn.disabled = true;
-    let ok = false;
-    let key = local ? "login.wrongPin" : "login.wrongPassword";
-    try {
-      ok = await TB.store.signIn($("staff-email").value.trim(), $("pin").value);
-    } catch (err) {
-      key = "msg.network";
-    }
-    btn.disabled = false;
-    if (ok) {
-      $("pin").value = "";
-      open();
-    } else {
-      $("pin-error").dataset.key = key;
-      $("pin-error").textContent = t(key);
-      $("pin-error").classList.remove("hidden");
-    }
+    open();
   }
 
   function open() {
-    $("login").classList.add("hidden");
-    $("pin-error").classList.add("hidden");
     $("dashboard").classList.remove("hidden");
     $("admin-date").value = av.isoDate(new Date());
     $("admin-date").addEventListener("change", render);
     $("prev-day").addEventListener("click", () => shift(-1));
     $("next-day").addEventListener("click", () => shift(1));
     $("today").addEventListener("click", () => { $("admin-date").value = av.isoDate(new Date()); render(); });
-    $("sign-out").addEventListener("click", async () => {
-      await TB.store.signOut();
-      location.reload();
-    });
     if (local) {
       // Pick up bookings made in another tab.
       window.addEventListener("storage", render);

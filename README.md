@@ -11,11 +11,16 @@ A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build 
 - Receive a confirmation email with the booking code, and a reminder the day before (Supabase + Resend, see `supabase/emails.sql`)
 - Join a waitlist (preferred time or any time) when no table suits them
 
-**Clients** (`account.html`)
-- Sign in with an emailed link to see and cancel all their bookings (Supabase mode; instant without a link in local mode)
-- Look up a booking by reference + email and cancel it
+**Sign-in** (`login.html`, one page for everyone)
+- Guests get an emailed sign-in link (Supabase mode; instant without a link in local mode)
+- Staff open "Staff? Sign in with a password" and use email + password (PIN in local mode)
+- After sign-in each person goes to their own page: staff to `admin.html`, guests to `account.html`; the header shows a single Sign in / Sign out link
+- Look up a booking by reference + email and cancel it without signing in
 
-**Staff** (`admin.html`, email + password sign-in; PIN when Supabase isn't set up)
+**Clients** (`account.html`, signed-in guests)
+- See and cancel all bookings made with their email
+
+**Staff** (`admin.html`, signed-in staff only)
 - Day view with booking count and covers
 - Floor timeline showing which table is held when
 - Mark guests as seated, or cancel bookings
@@ -61,7 +66,8 @@ The repo is private, so use Netlify (free, works with private repos): import the
 
 ```
 index.html          Guest booking page
-account.html        Client page: sign-in and bookings
+login.html          Shared sign-in page (guests and staff)
+account.html        Client page: own bookings
 admin.html          Staff page
 css/styles.css      Styles (light and dark)
 js/config.js        Restaurant settings
@@ -73,7 +79,9 @@ js/availability.js  Slot and table allocation logic
 js/i18n.js          Translations (hy, ru, en) and the language switcher
 js/ui.js            Shared helpers
 js/app.js           Guest page logic
+js/login.js         Sign-in page logic
 js/account.js       Client page logic
+js/auth.js          Who is signed in; header Sign in / Sign out link
 js/admin.js         Staff page logic
 serve.ps1           Local static server for Windows
 ```
