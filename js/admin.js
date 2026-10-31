@@ -5,7 +5,6 @@
   const av = TB.availability;
   const cfg = TB.config;
 
-  const local = TB.store.mode === "local";
   // How often the shared database is re-read, so bookings from other devices show up.
   const REFRESH_MS = 30000;
 
@@ -31,12 +30,8 @@
     $("prev-day").addEventListener("click", () => shift(-1));
     $("next-day").addEventListener("click", () => shift(1));
     $("today").addEventListener("click", () => { $("admin-date").value = av.isoDate(new Date()); render(); });
-    if (local) {
-      // Pick up bookings made in another tab.
-      window.addEventListener("storage", render);
-    } else {
-      setInterval(() => { if (!document.hidden) render(); }, REFRESH_MS);
-    }
+    // Re-read the database now and then, so bookings from other devices show up.
+    setInterval(() => { if (!document.hidden) render(); }, REFRESH_MS);
     render();
   }
 

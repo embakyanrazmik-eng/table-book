@@ -1,0 +1,16 @@
+{
+  "name": "table-book",
+  "private": true,
+  "description": "Restaurant table booking: pages plus a small Node.js server with SQLite",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/server.js",
+    "staff": "node --env-file-if-exists=.env server/staff.js",
+    "backup": "node --env-file-if-exists=.env server/backup.js"
+  },
+  "dependencies": {
+    "nodemailer": "10.3.1"
+  }
+}

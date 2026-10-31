@@ -271,7 +271,7 @@
       name: booking.name, date: formatDate(booking.date), time: booking.time, guests: guests(booking.partySize),
     });
     $("confirm-ref").textContent = booking.ref;
-    const emailed = cfg.confirmationEmails && TB.store.mode === "supabase";
+    const emailed = !!booking.emailed;
     $("confirm-email").classList.toggle("hidden", !emailed);
     $("confirm-email").textContent = emailed ? t("conf.emailed", { email: booking.email }) : "";
   }

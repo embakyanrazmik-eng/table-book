@@ -5,7 +5,7 @@ TB.auth = (function () {
   const HOME = { staff: "admin.html", guest: "account.html" };
   const LABEL = { staff: "nav.staff", guest: "nav.myBookings" };
 
-  // "staff", "guest" or null. Staff are checked first: in Supabase mode they have a guest email too.
+  // "staff", "guest" or null. Staff are checked first: they have an email too.
   async function role() {
     try {
       if (await TB.store.isSignedIn()) return "staff";

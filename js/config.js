@@ -1,10 +1,10 @@
-// Restaurant settings. Edit these to match your venue.
+// Restaurant settings, shared by the pages and the server. Edit these to match your venue,
+// then restart the server (npm start).
 window.TB = window.TB || {};
 
 TB.config = {
   restaurantName: "Table & Book",
   // How long a table is held for one booking, in minutes.
-  // With Supabase, also change slot_minutes in supabase/schema.sql.
   slotDurationMin: 120,
   // Minutes between bookable start times.
   slotIntervalMin: 30,
@@ -40,13 +40,4 @@ TB.config = {
   // Language shown on a visitor's first visit: "hy", "ru" or "en".
   // Their own choice from the switcher is remembered after that.
   defaultLanguage: "hy",
-  // Shared database (see SETUP.md). Leave both empty to keep bookings in this browser only.
-  // The anon key is meant to be public; the database rules in supabase/schema.sql protect the data.
-  supabaseUrl: "",
-  supabaseAnonKey: "",
-  // Set to true once booking emails are set up (supabase/emails.sql, SETUP.md step 7),
-  // so the confirmation screen tells guests to check their inbox.
-  confirmationEmails: false,
-  // Staff page PIN, used only when Supabase is not set up. It is not real security.
-  adminPin: "1234",
 };

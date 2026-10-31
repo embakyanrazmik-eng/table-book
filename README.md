@@ -1,28 +1,26 @@
 # Table & Book
 
-A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build step. The interface is in Armenian, Russian and English, with a switcher in the header (translations in [`js/i18n.js`](js/i18n.js)). Bookings are shared across all devices through a free Supabase database; see **[SETUP.md](SETUP.md)** (in Russian) to connect it.
+A restaurant table booking web app: plain HTML, CSS and JavaScript pages plus a small Node.js server that keeps everything in a SQLite file. No build step and one dependency (`nodemailer`, for email). The interface is in Armenian, Russian and English, with a switcher in the header (translations in [`js/i18n.js`](js/i18n.js)). Step-by-step setup and hosting, in Russian: **[SETUP.md](SETUP.md)**.
 
 ## Features
 
 **Guests** (`index.html`)
 - Pick a date and party size and see which start times are free
 - Book with name, phone, email and special requests; get a 6-character reference
-- Link to the client page from the confirmation
-- Receive a confirmation email with the booking code, and a reminder the day before (Supabase + Resend, see `supabase/emails.sql`)
+- Link to the client page and to find-by-code from the confirmation
+- Receive a confirmation email with the booking code, and a reminder the day before, in the language they booked in
 - Join a waitlist (preferred time or any time) when no table suits them
 
 **Sign-in** (`login.html`, one page for everyone)
 - One form with email + password for staff and guests; after sign-in staff go to `admin.html`, guests to `account.html`
-- Guests without a password get an emailed sign-in link instead (Supabase mode; instant in local mode), or sign up with email + password
-- Guests can set or change their password on `account.html`
+- Guests without a password get an emailed sign-in link instead, or sign up with email + password (confirmed by an emailed link)
 - The header shows a single Sign in / Sign out link
-- Local mode keeps demo guest accounts in this browser; staff use any email with the PIN from `config.js` as the password
 
 **Find by code** (`find.html`, no sign-in)
 - Look up a booking by reference + email and cancel it; linked from the header ("Find booking") and the booking confirmation
 
 **Clients** (`account.html`, signed-in guests)
-- See and cancel all bookings made with their email; set a password
+- See and cancel all bookings made with their email; set or change a password
 
 **Staff** (`admin.html`, signed-in staff only)
 - Day view with booking count and covers
@@ -32,39 +30,47 @@ A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build 
 
 **Availability rules**
 - Each booking holds a table for `slotDurationMin` (default 2 hours)
-- The smallest free table that fits the party is assigned automatically
-- Start times come from per-weekday opening hours; past times today are hidden from booking
+- The smallest free table that fits the party is assigned automatically, by the server
+- Start times come from per-weekday opening hours; past times today can't be booked
 
 ## Run it locally
 
-Any static file server works. On Windows without Node or Python:
+Needs Node.js 24 or newer (it uses the built-in `node:sqlite`).
 
-```powershell
-powershell -ExecutionPolicy Bypass -File serve.ps1
+```bash
+npm install
+npm run staff -- add you@example.com yourpassword
+npm start
 ```
 
-Then open http://localhost:8080. With Node: `npx serve .`; with Python: `python -m http.server 8080`.
+Then open http://localhost:8080. Without SMTP settings, emails (including sign-in links) are printed in the server console.
 
 ## Configure
 
-Edit [`js/config.js`](js/config.js) for the restaurant name, opening hours, tables, booking length, how far ahead guests can book, the largest party size and the Supabase URL and anon key.
+- [`js/config.js`](js/config.js): restaurant name, opening hours, tables, booking length, how far ahead guests can book, the largest party size. The pages and the server both read this file; restart the server after changing it.
+- `.env` (copy [`.env.example`](.env.example)): port, public site address, time zone, database file, SMTP for email, reminder hour.
 
-## Storage modes
+Staff accounts: `npm run staff -- add <email> <password>`, `npm run staff -- remove <email>`, `npm run staff -- list`.
 
-- **Supabase** (when `supabaseUrl` and `supabaseAnonKey` are set): bookings live in the shared database. Guests only reach it through the functions in [`supabase/schema.sql`](supabase/schema.sql), which reveal busy tables or a booking whose code and email they already know. Staff sign in with Supabase Auth and must be listed in the `staff` table.
-- **Local** (keys empty): bookings stay in this browser's `localStorage` and the staff page uses the PIN from `config.js` (default `1234`, not real security).
+## How data is kept
 
-All storage goes through [`js/store.js`](js/store.js).
+- One SQLite file, `data/tablebook.db` by default (`DB_FILE` in `.env`), created on first start. Tables: `bookings`, `waitlist`, `users`, `sessions`, `email_tokens`.
+- Passwords are stored as scrypt hashes; sign-in sessions and emailed links as SHA-256 hashes of random tokens. The session is an HttpOnly cookie.
+- Guests who aren't signed in only get busy tables (without names) or a booking whose code and email they already know. Staff routes need a staff account.
+- Sign-in, sign-up, emailed links and find-by-code are rate-limited per IP.
+- `npm run backup` copies the database to `backups/` while the server is running.
+
+The pages reach the server only through [`js/store.js`](js/store.js).
 
 ## Deploy
 
-The repo is private, so use Netlify (free, works with private repos): import the repo, leave the build command empty and publish directory `.`. Step-by-step instructions are in [SETUP.md](SETUP.md).
+The server must run all the time and the database file must sit on a disk that survives restarts, so static hosts (Netlify, GitHub Pages) won't do. A small VPS works well; [SETUP.md](SETUP.md) walks through one with Caddy for HTTPS. Set `SITE_URL` to the public `https://` address and `TRUST_PROXY=1` behind a proxy.
 
 ## Known limitations
 
-- The server checks for double bookings, but not that the chosen table is big enough for the party; that check runs in the browser.
 - Anyone can create bookings without signing in, as with any public booking form.
-- Confirmation and reminder emails use the language the guest booked in, but the Supabase sign-in link email has a single template for everyone.
+- Rate limits are kept in memory, so they reset when the server restarts.
+- One server process: run a single instance against a given database file.
 
 ## Project layout
 
@@ -75,19 +81,24 @@ find.html           Find a booking by code without signing in
 account.html        Client page: own bookings
 admin.html          Staff page
 css/styles.css      Styles (light and dark)
-js/config.js        Restaurant settings
-js/store.js         Booking storage (Supabase or localStorage)
-supabase/schema.sql Database tables, security rules and functions
-supabase/emails.sql Confirmation and reminder emails (pg_net + pg_cron + Resend)
-SETUP.md            Setup guide for Supabase and Netlify (Russian)
-js/availability.js  Slot and table allocation logic
+js/config.js        Restaurant settings (shared with the server)
+js/availability.js  Slot and table allocation logic (shared with the server)
+js/store.js         Calls to the server API
 js/i18n.js          Translations (hy, ru, en) and the language switcher
 js/ui.js            Shared helpers
+js/auth.js          Who is signed in; header Sign in / Sign out link
 js/app.js           Guest page logic
 js/login.js         Sign-in page logic
 js/find.js          Find-by-code page logic
 js/account.js       Client page logic
-js/auth.js          Who is signed in; header Sign in / Sign out link
 js/admin.js         Staff page logic
-serve.ps1           Local static server for Windows
+server/server.js    HTTP server: pages, JSON API, daily reminders
+server/db.js        SQLite database and tables
+server/auth.js      Passwords, sessions, emailed links
+server/mail.js      Emails in three languages (SMTP, or console without it)
+server/shared.js    Loads js/config.js and js/availability.js for the server
+server/staff.js     Command to add, remove and list staff accounts
+server/backup.js    Database backup command
+.env.example        Server settings template
+SETUP.md            Setup and hosting guide (Russian)
 ```

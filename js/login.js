@@ -5,7 +5,6 @@
   const { t } = TB.i18n;
   const cfg = TB.config;
 
-  const local = TB.store.mode === "local";
   // "signin" or "signup".
   let mode = "signin";
   // Kept so it can be redrawn when the language changes.
@@ -14,7 +13,25 @@
   async function init() {
     $("brand").textContent = cfg.restaurantName;
 
-    // Already signed in, or just back from the emailed link: go straight to the right page.
+    // Opened from an emailed sign-in or sign-up link: use it up and go on signed in.
+    let linkError = null;
+    const token = new URLSearchParams(location.search).get("token");
+    if (token) {
+      history.replaceState(null, "", location.pathname);
+      try {
+        const r = await TB.store.useEmailLink(token);
+        if (r) {
+          location.replace(TB.auth.home(r));
+          return;
+        }
+        linkError = "login.linkExpired";
+      } catch (err) {
+        console.error(err);
+        linkError = "msg.network";
+      }
+    }
+
+    // Already signed in: go straight to the right page.
     const r = await TB.auth.role();
     if (r) {
       location.replace(TB.auth.home(r));
@@ -29,6 +46,7 @@
       if (msg) $("login-msg").textContent = t(msg.key, msg.params);
     });
     setMode("signin");
+    if (linkError) setMsg("error", linkError);
   }
 
   function drawTitle() {
@@ -44,10 +62,9 @@
     $("login-submit").dataset.i18n = signup ? "login.create" : "btn.signIn";
     $("mode-toggle").dataset.i18n = signup ? "login.toSignin" : "login.toSignup";
     $("login-password").autocomplete = signup ? "new-password" : "current-password";
-    // Supabase rejects passwords shorter than 6 characters; the staff PIN may be shorter.
+    // New passwords need at least 6 characters; existing ones are checked by the server.
     $("login-password").minLength = signup ? 6 : 0;
     $("link-row").classList.toggle("hidden", signup);
-    $("local-hint").hidden = !local || signup;
     TB.i18n.apply();
     drawTitle();
   }
@@ -77,7 +94,7 @@
       r = await TB.store.passwordSignIn($("login-email").value, $("login-password").value);
     } catch (err) {
       console.error(err);
-      setMsg("error", "msg.network");
+      setMsg("error", err.status === 429 ? "msg.tooMany" : "msg.network");
       return;
     }
     if (r) location.href = TB.auth.home(r);
@@ -96,11 +113,10 @@
       res = await TB.store.signUp(email, password);
     } catch (err) {
       console.error(err);
-      setMsg("error", "msg.network");
+      setMsg("error", err.status === 429 ? "msg.tooMany" : "msg.network");
       return;
     }
     if (res.exists) setMsg("error", "login.exists");
-    else if (res.instant) location.href = "account.html";
     else setMsg("notice", "login.confirmSent", { email });
   }
 
@@ -113,15 +129,11 @@
     btn.disabled = true;
     setMsg(null);
     try {
-      const { instant } = await TB.store.sendSignInLink(email);
-      if (instant) {
-        location.href = "account.html";
-      } else {
-        setMsg("notice", "acc.linkSent", { email });
-      }
+      await TB.store.sendSignInLink(email);
+      setMsg("notice", "acc.linkSent", { email });
     } catch (err) {
       console.error(err);
-      setMsg("error", "acc.sendFailed");
+      setMsg("error", err.status === 429 ? "msg.tooMany" : "acc.sendFailed");
     } finally {
       btn.disabled = false;
     }

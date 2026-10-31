@@ -1,0 +1,87 @@
+// SQLite database in one file (data/tablebook.db by default). Tables are created on first start.
+const fs = require("node:fs");
+const path = require("node:path");
+const { DatabaseSync } = require("node:sqlite");
+const { ROOT } = require("./shared");
+
+const file = process.env.DB_FILE || path.join(ROOT, "data", "tablebook.db");
+fs.mkdirSync(path.dirname(file), { recursive: true });
+
+const db = new DatabaseSync(file);
+
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  PRAGMA busy_timeout = 5000;
+
+  CREATE TABLE IF NOT EXISTS bookings (
+    ref              TEXT PRIMARY KEY,
+    day              TEXT NOT NULL,
+    start_time       TEXT NOT NULL,
+    party_size       INTEGER NOT NULL,
+    table_id         TEXT NOT NULL,
+    name             TEXT NOT NULL,
+    phone            TEXT NOT NULL,
+    email            TEXT NOT NULL,
+    notes            TEXT NOT NULL DEFAULT '',
+    status           TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'seated', 'cancelled')),
+    lang             TEXT NOT NULL DEFAULT 'hy',
+    reminder_sent_at TEXT,
+    created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+  CREATE INDEX IF NOT EXISTS bookings_day_idx ON bookings (day);
+  CREATE INDEX IF NOT EXISTS bookings_email_idx ON bookings (email);
+
+  -- start_time NULL means any time that day.
+  CREATE TABLE IF NOT EXISTS waitlist (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    day        TEXT NOT NULL,
+    start_time TEXT,
+    party_size INTEGER NOT NULL,
+    name       TEXT NOT NULL,
+    phone      TEXT NOT NULL,
+    email      TEXT NOT NULL DEFAULT '',
+    notes      TEXT NOT NULL DEFAULT '',
+    status     TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'contacted', 'booked', 'removed')),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+  CREATE INDEX IF NOT EXISTS waitlist_day_idx ON waitlist (day);
+
+  -- password_hash is NULL for guests who only ever signed in by email link.
+  CREATE TABLE IF NOT EXISTS users (
+    email         TEXT PRIMARY KEY,
+    password_hash TEXT,
+    is_staff      INTEGER NOT NULL DEFAULT 0,
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+
+  -- Only hashes of tokens are stored, so a copy of the database can't be used to sign in.
+  CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    email      TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+  );
+
+  -- One-time links from emails: "signin" links, and "signup" links carrying the chosen password.
+  CREATE TABLE IF NOT EXISTS email_tokens (
+    token_hash    TEXT PRIMARY KEY,
+    email         TEXT NOT NULL,
+    purpose       TEXT NOT NULL CHECK (purpose IN ('signin', 'signup')),
+    password_hash TEXT,
+    expires_at    INTEGER NOT NULL
+  );
+`);
+
+// Runs fn inside a write transaction, so checks and inserts can't interleave with another process.
+function transaction(fn) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const result = fn();
+    db.exec("COMMIT");
+    return result;
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+}
+
+module.exports = { db, transaction, file };
