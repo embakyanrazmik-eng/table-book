@@ -15,7 +15,10 @@ A restaurant table booking web app. Plain HTML, CSS and JavaScript — no build 
 - Guests get an emailed sign-in link (Supabase mode; instant without a link in local mode)
 - Staff open "Staff? Sign in with a password" and use email + password (PIN in local mode)
 - After sign-in each person goes to their own page: staff to `admin.html`, guests to `account.html`; the header shows a single Sign in / Sign out link
-- Look up a booking by reference + email and cancel it without signing in
+- Link to the find-by-code page for guests who don't want to sign in
+
+**Find by code** (`find.html`, no sign-in)
+- Look up a booking by reference + email and cancel it; linked from the sign-in page and the booking confirmation
 
 **Clients** (`account.html`, signed-in guests)
 - See and cancel all bookings made with their email
@@ -67,6 +70,7 @@ The repo is private, so use Netlify (free, works with private repos): import the
 ```
 index.html          Guest booking page
 login.html          Shared sign-in page (guests and staff)
+find.html           Find a booking by code without signing in
 account.html        Client page: own bookings
 admin.html          Staff page
 css/styles.css      Styles (light and dark)
@@ -80,6 +84,7 @@ js/i18n.js          Translations (hy, ru, en) and the language switcher
 js/ui.js            Shared helpers
 js/app.js           Guest page logic
 js/login.js         Sign-in page logic
+js/find.js          Find-by-code page logic
 js/account.js       Client page logic
 js/auth.js          Who is signed in; header Sign in / Sign out link
 js/admin.js         Staff page logic

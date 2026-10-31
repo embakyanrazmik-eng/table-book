@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="hy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Գտնել ամրագրումը կոդով</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
+      <nav>
+        <a href="index.html" data-i18n="nav.home">Գլխավոր</a>
+        <a href="login.html" id="auth-link" data-i18n="nav.signIn">Մուտք</a>
+        <button type="button" class="nav-btn hidden" id="auth-signout" data-i18n="btn.signOut">Ելք</button>
+        <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / Լեզու / Язык"></div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card narrow" id="manage">
+      <h2 data-i18n="lookup.title">Գտնել ամրագրումը կոդով</h2>
+      <form id="lookup-form" class="login-form">
+        <label><span data-i18n="lookup.ref">Ամրագրման կոդ</span>
+          <input type="text" id="lookup-ref" required maxlength="6" data-i18n-placeholder="lookup.refPh" class="upper">
+        </label>
+        <label><span data-i18n="f.email">Էլ. փոստ</span>
+          <input type="email" id="lookup-email" required>
+        </label>
+        <button type="submit" class="btn" data-i18n="btn.find">Գտնել</button>
+      </form>
+      <div id="lookup-result"></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/availability.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/find.js"></script>
+</body>
+</html>
