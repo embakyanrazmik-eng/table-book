@@ -1,4 +1,4 @@
-// Staff page: day view of bookings, floor timeline, seat/cancel actions.
+// Admin panel (staff only): day view of bookings, floor timeline, seat/cancel actions.
 (function () {
   const { $, esc, formatDate, statusLabel, areaName, restaurantName } = TB.ui;
   const REST_KEY = "tablebook.staffRestaurant";
