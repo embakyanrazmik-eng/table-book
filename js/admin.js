@@ -9,20 +9,74 @@
   // How often the shared database is re-read, so bookings from other devices show up.
   const REFRESH_MS = 30000;
 
+  // Kept so it can be redrawn when the language changes.
+  let loginMsg = null;
+
   async function init() {
     $("brand").textContent = cfg.restaurantName;
     document.title = t("admin.title");
     TB.i18n.onChange(() => {
       document.title = t("admin.title");
       drawRestaurantNames();
+      if (loginMsg) $("admin-login-msg").textContent = t(loginMsg);
       if (!$("dashboard").classList.contains("hidden")) render();
     });
-    // Signing in happens on the shared sign-in page, which sends guests on to their own page.
-    if ((await TB.auth.role()) !== "staff") {
-      location.replace("login.html");
-      return;
+    // Signing out reloads the page, which brings back the sign-in form.
+    $("admin-signout").addEventListener("click", async () => {
+      try {
+        await TB.store.signOut();
+      } catch (err) {
+        console.error(err);
+      }
+      location.reload();
+    });
+    $("admin-login-form").addEventListener("submit", signIn);
+    // The admin panel has its own sign-in, separate from the guests' page (login.html).
+    if ((await TB.auth.role()) === "staff") open();
+    else showLogin();
+  }
+
+  function showLogin() {
+    $("dashboard").classList.add("hidden");
+    $("admin-signout").classList.add("hidden");
+    $("admin-login").classList.remove("hidden");
+    $("admin-email").focus();
+  }
+
+  function setLoginMsg(key) {
+    loginMsg = key;
+    $("admin-login-msg").className = key ? "error" : "";
+    $("admin-login-msg").textContent = key ? t(key) : "";
+  }
+
+  // Only staff accounts get in. A guest's correct password is not enough: they are signed
+  // straight back out, so a guest session never stays behind on this page.
+  async function signIn(e) {
+    e.preventDefault();
+    const btn = $("admin-login-submit");
+    btn.disabled = true;
+    setLoginMsg(null);
+    try {
+      const r = await TB.store.passwordSignIn($("admin-email").value, $("admin-password").value);
+      if (r === "staff") {
+        $("admin-login").classList.add("hidden");
+        $("admin-login-form").reset();
+        TB.auth.drawNav();
+        open();
+        return;
+      }
+      if (r === "guest") {
+        await TB.store.signOut();
+        setLoginMsg("admin.notAdmin");
+      } else {
+        setLoginMsg("login.wrong");
+      }
+    } catch (err) {
+      console.error(err);
+      setLoginMsg(err.status === 429 ? "msg.tooMany" : "msg.network");
+    } finally {
+      btn.disabled = false;
     }
-    open();
   }
 
   function restId() {
@@ -57,6 +111,7 @@
 
   function open() {
     setUpRestaurants();
+    $("admin-signout").classList.remove("hidden");
     $("dashboard").classList.remove("hidden");
     $("admin-date").value = av.isoDate(new Date());
     $("admin-date").addEventListener("change", render);
@@ -87,6 +142,11 @@
     try {
       [all, waitlist] = await Promise.all([TB.store.listForDate(rid, date), TB.store.waitlistForDate(rid, date)]);
     } catch (err) {
+      // Signed out elsewhere or the session ran out: back to the admin sign-in form.
+      if (err.status === 401 || err.status === 403) {
+        location.reload();
+        return;
+      }
       console.error(err);
       if (id === renderId) $("stats").textContent = t("stats.network");
       return;

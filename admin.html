@@ -12,14 +12,29 @@
       <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
       <nav>
         <a href="index.html" data-i18n="nav.guestPage">Հյուրերի էջ</a>
-        <a href="login.html" id="auth-link" data-i18n="nav.signIn">Մուտք</a>
-        <button type="button" class="nav-btn hidden" id="auth-signout" data-i18n="btn.signOut">Ելք</button>
+        <button type="button" class="nav-btn hidden" id="admin-signout" data-i18n="btn.signOut">Ելք</button>
         <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / Լեզու / Язык"></div>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
+    <!-- Admin-only sign-in, separate from the guest sign-in page (login.html). -->
+    <section class="card narrow hidden" id="admin-login">
+      <h2 data-i18n="admin.loginTitle">Ադմին վահանակի մուտք</h2>
+      <p class="muted" data-i18n="admin.loginIntro">Միայն ադմինների համար։ Մուտք գործեք ադմինի էլ. փոստով և գաղտնաբառով։</p>
+      <form id="admin-login-form" class="login-form">
+        <label><span data-i18n="f.email">Էլ. փոստ</span>
+          <input type="email" id="admin-email" required autocomplete="username">
+        </label>
+        <label><span data-i18n="f.password">Գաղտնաբառ</span>
+          <input type="password" id="admin-password" required autocomplete="current-password">
+        </label>
+        <button type="submit" class="btn" id="admin-login-submit" data-i18n="btn.signIn">Մուտք</button>
+      </form>
+      <p id="admin-login-msg"></p>
+    </section>
+
     <div id="dashboard" class="hidden">
       <section class="card">
         <div class="row between">
