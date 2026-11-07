@@ -26,15 +26,17 @@ TB.auth = (function () {
     location.href = "index.html";
   }
 
-  // Header: "Sign in" when signed out, otherwise a link to the person's own page and "Sign out".
+  // Header: "Sign in / Sign up" when signed out, "My bookings" for a guest, and "Sign out".
+  // Admins already have the fixed "Admin panel" link, so their copy of it is hidden.
   async function drawNav() {
     const link = document.getElementById("auth-link");
     const out = document.getElementById("auth-signout");
     if (!link) return;
     const r = await role();
     link.href = home(r);
-    link.dataset.i18n = LABEL[r] || "nav.signIn";
+    link.dataset.i18n = LABEL[r] || "nav.signInUp";
     link.textContent = TB.i18n.t(link.dataset.i18n);
+    link.classList.toggle("hidden", r === "staff");
     if (out) {
       out.classList.toggle("hidden", !r);
       out.onclick = signOut;
