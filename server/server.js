@@ -404,16 +404,17 @@ async function handleApi(req, res, url) {
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json",
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
 };
 
-// Only the site's pages, css/ and js/ are public: never server/, data/, .env or .git.
+// Only the site's pages, css/, js/ and img/ are public: never server/, data/, .env or .git.
 function serveStatic(req, res, pathname) {
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405).end();
     return;
   }
   const rel = pathname === "/" ? "index.html" : decodeURIComponent(pathname).replace(/^\/+/, "");
-  if (!/^([a-z0-9-]+\.html|(css|js)\/[a-z0-9.-]+\.(css|js)|[a-z0-9-]+\.(svg|png|ico))$/i.test(rel)) {
+  if (!/^([a-z0-9-]+\.html|(css|js)\/[a-z0-9.-]+\.(css|js)|[a-z0-9-]+\.(svg|png|ico)|img\/[a-z0-9-]+\.(jpe?g|png|webp|svg))$/i.test(rel)) {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
     return;
   }

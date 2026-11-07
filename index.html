@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Սեղանի ամրագրում</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;700&family=Noto+Sans:wght@400;600;700&family=Noto+Serif+Armenian:wght@600;700&family=Noto+Serif:wght@600;700&display=swap">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,21 +22,28 @@
     </div>
   </header>
 
-  <main class="wrap">
-    <section class="hero">
+  <section class="hero-banner" id="hero">
+    <div class="wrap">
+      <p class="eyebrow" data-i18n="hero.eyebrow">Երևանի լավագույն սեղանները</p>
       <h1 data-i18n="hero.title">Ամրագրեք սեղան</h1>
-      <p data-i18n="hero.text">Ընտրեք ռեստորանը, օրը, հյուրերի քանակը և ժամը։</p>
-    </section>
+      <p class="hero-text" data-i18n="hero.text">Ընտրեք ռեստորանը, օրը, հյուրերի քանակը և ժամը։</p>
+      <a class="btn hero-btn" href="#restaurants" data-i18n="rest.title">Ընտրեք ռեստորանը</a>
+    </div>
+  </section>
 
+  <main class="wrap">
     <section id="restaurants">
       <h2 class="section-title" data-i18n="rest.title">Ընտրեք ռեստորանը</h2>
+      <p class="section-sub muted" data-i18n="rest.sub">Չորս տարբեր խոհանոց՝ մեկ ամրագրման համակարգում։</p>
       <p class="error hidden" id="rest-unknown" data-i18n="rest.unknown"></p>
       <div class="restaurant-list" id="restaurant-list"></div>
     </section>
 
-    <section class="card hidden" id="booking">
+    <section class="card booking-card hidden" id="booking">
       <div class="restaurant-head">
-        <div>
+        <img class="restaurant-thumb" id="rest-photo" alt="">
+        <div class="restaurant-head-text">
+          <p class="cuisine" id="rest-cuisine"></p>
           <h2 id="rest-name"></h2>
           <p class="muted small" id="rest-info"></p>
         </div>
@@ -129,6 +139,13 @@
       </div>
     </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span id="footer-brand">Table &amp; Book</span>
+      <span class="muted small"><span data-i18n="footer.photos">Լուսանկարները՝</span> <a href="https://unsplash.com" rel="noopener">Unsplash</a></span>
+    </div>
+  </footer>
 
   <script src="js/config.js"></script>
   <script src="js/i18n.js"></script>

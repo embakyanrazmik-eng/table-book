@@ -41,6 +41,7 @@ TB.config = {
   // Each restaurant may set its own `hours` and `tables`; without them it uses the ones above.
   // `id` is stored with every booking, so don't change it once bookings exist.
   // Cuisine is a key translated in js/i18n.js (armenian, grill, fish, european).
+  // `image` is a photo in img/ (about 900×600); see img/CREDITS.md for where the current ones come from.
   restaurants: [
     {
       id: "tsiran",
@@ -48,6 +49,7 @@ TB.config = {
       cuisine: "armenian",
       address: { hy: "Երևան, Աբովյան փ. 24", ru: "Ереван, ул. Абовяна 24", en: "24 Abovyan St, Yerevan" },
       phone: "+374 10 55 01 01",
+      image: "img/tsiran.jpg",
     },
     {
       id: "lusnak",
@@ -55,6 +57,7 @@ TB.config = {
       cuisine: "grill",
       address: { hy: "Երևան, Թումանյան փ. 15", ru: "Ереван, ул. Туманяна 15", en: "15 Tumanyan St, Yerevan" },
       phone: "+374 10 55 02 02",
+      image: "img/lusnak.jpg",
       hours: {
         0: [["13:00", "22:00"]],
         1: [["17:00", "22:00"]],
@@ -71,6 +74,7 @@ TB.config = {
       cuisine: "fish",
       address: { hy: "Երևան, Սարյան փ. 8", ru: "Ереван, ул. Сарьяна 8", en: "8 Saryan St, Yerevan" },
       phone: "+374 10 55 03 03",
+      image: "img/sevan.jpg",
       tables: [
         { id: "S1", seats: 2, area: "window" },
         { id: "S2", seats: 2, area: "window" },
@@ -86,6 +90,7 @@ TB.config = {
       cuisine: "european",
       address: { hy: "Երևան, Հյուսիսային պող. 5", ru: "Ереван, Северный пр. 5", en: "5 Northern Ave, Yerevan" },
       phone: "+374 10 55 04 04",
+      image: "img/nrneni.jpg",
       hours: {
         0: [["10:00", "20:00"]],
         1: [["10:00", "20:00"]],

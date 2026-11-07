@@ -16,6 +16,7 @@
 
   function init() {
     $("brand").textContent = cfg.restaurantName;
+    $("footer-brand").textContent = cfg.restaurantName;
 
     const today = new Date();
     const max = new Date();
@@ -62,18 +63,33 @@
     return t("rest.today", { hours: periods.map(([a, b]) => a + "–" + b).join(", ") });
   }
 
+  // Small line icons for the restaurant cards.
+  const ICONS = {
+    pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  };
+  function icon(name) {
+    return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + "</svg>";
+  }
+
   function renderRestaurants() {
     const box = $("restaurant-list");
     box.innerHTML = cfg.restaurants.map((x) => {
       const r = av.restaurant(x.id);
+      const name = local(r.name);
       return '<article class="restaurant-card">' +
-        "<h3>" + esc(local(r.name)) + "</h3>" +
-        '<p class="cuisine">' + esc(cuisineName(r.cuisine)) + "</p>" +
-        '<p class="small">' + esc(local(r.address)) + "</p>" +
-        (r.phone ? '<p class="small"><a href="tel:' + esc(r.phone.replace(/[^0-9+]/g, "")) + '">' + esc(r.phone) + "</a></p>" : "") +
-        '<p class="small muted">' + esc(todayHours(r)) + "</p>" +
-        '<span class="spacer"></span>' +
-        '<button type="button" class="btn" data-rest="' + esc(r.id) + '">' + esc(t("rest.choose")) + "</button>" +
+        '<div class="rc-photo">' +
+          (r.image ? '<img src="' + esc(r.image) + '" alt="' + esc(name) + '" loading="lazy">' : "") +
+          '<span class="chip">' + esc(cuisineName(r.cuisine)) + "</span>" +
+        "</div>" +
+        '<div class="rc-body">' +
+          "<h3>" + esc(name) + "</h3>" +
+          '<p class="rc-line">' + icon("pin") + "<span>" + esc(local(r.address)) + "</span></p>" +
+          (r.phone ? '<p class="rc-line">' + icon("phone") + '<a href="tel:' + esc(r.phone.replace(/[^0-9+]/g, "")) + '">' + esc(r.phone) + "</a></p>" : "") +
+          '<p class="rc-line muted">' + icon("clock") + "<span>" + esc(todayHours(r)) + "</span></p>" +
+          '<button type="button" class="btn block" data-rest="' + esc(r.id) + '">' + esc(t("rest.choose")) + "</button>" +
+        "</div>" +
         "</article>";
     }).join("");
     box.querySelectorAll("button[data-rest]").forEach((btn) => {
@@ -84,12 +100,19 @@
   function drawRestaurantHead() {
     const r = av.restaurant(rid);
     $("rest-name").textContent = local(r.name);
-    $("rest-info").textContent = [cuisineName(r.cuisine), local(r.address), r.phone].filter(Boolean).join(" · ");
+    $("rest-cuisine").textContent = cuisineName(r.cuisine);
+    $("rest-info").textContent = [local(r.address), r.phone].filter(Boolean).join(" · ");
+    $("rest-photo").classList.toggle("hidden", !r.image);
+    if (r.image) {
+      $("rest-photo").src = r.image;
+      $("rest-photo").alt = local(r.name);
+    }
   }
 
   function chooseRestaurant(id) {
     rid = id;
     drawRestaurantHead();
+    document.body.classList.add("booking-mode");
     $("rest-unknown").classList.add("hidden");
     $("restaurants").classList.add("hidden");
     $("booking").classList.remove("hidden");
@@ -102,6 +125,7 @@
   function showRestaurants() {
     rid = null;
     showSlots();
+    document.body.classList.remove("booking-mode");
     $("booking").classList.add("hidden");
     $("restaurants").classList.remove("hidden");
     history.replaceState(null, "", location.pathname);
