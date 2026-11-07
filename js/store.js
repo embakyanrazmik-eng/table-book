@@ -21,8 +21,8 @@ TB.store = (function () {
     return data;
   }
 
-  function q(date) {
-    return "?date=" + encodeURIComponent(date);
+  function q(restaurantId, date) {
+    return "?restaurant=" + encodeURIComponent(restaurantId) + "&date=" + encodeURIComponent(date);
   }
 
   // Who is signed in, asked once per page.
@@ -34,8 +34,8 @@ TB.store = (function () {
 
   return {
     SlotTakenError,
-    async taken(date) {
-      return api("taken" + q(date));
+    async taken(restaurantId, date) {
+      return api("taken" + q(restaurantId, date));
     },
     // The server picks the table; the reply says whether a confirmation email went out.
     async create(booking) {
@@ -52,8 +52,8 @@ TB.store = (function () {
     async cancel(ref, email) {
       return (await api("bookings/cancel", { ref, email })).ok;
     },
-    async listForDate(date) {
-      return api("staff/bookings" + q(date));
+    async listForDate(restaurantId, date) {
+      return api("staff/bookings" + q(restaurantId, date));
     },
     async setStatus(ref, status) {
       await api("staff/bookings/" + encodeURIComponent(ref) + "/status", { status });
@@ -107,12 +107,12 @@ TB.store = (function () {
     async myBookings() {
       return api("my-bookings");
     },
-    // Waitlist entries: {id, date, time (null = any time), partySize, name, phone, email, notes, status}.
+    // Waitlist entries: {id, restaurantId, date, time (null = any time), partySize, name, phone, email, notes, status}.
     async joinWaitlist(entry) {
       return (await api("waitlist", entry)).id;
     },
-    async waitlistForDate(date) {
-      return api("staff/waitlist" + q(date));
+    async waitlistForDate(restaurantId, date) {
+      return api("staff/waitlist" + q(restaurantId, date));
     },
     async setWaitlistStatus(id, status) {
       await api("staff/waitlist/" + id + "/status", { status });

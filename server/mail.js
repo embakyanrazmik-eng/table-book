@@ -1,7 +1,7 @@
 // Emails to guests, written in the language they used on the site.
 // Sent over SMTP (any provider: Resend, Gmail, Mailgun...). Without SMTP_HOST the
 // emails are printed to the server console instead, which is handy for trying things out.
-const { config } = require("./shared");
+const { config, availability } = require("./shared");
 
 const SITE_URL = (process.env.SITE_URL || "http://localhost:" + (process.env.PORT || 8080)).replace(/\/+$/, "");
 const FROM = process.env.MAIL_FROM || config.restaurantName + " <no-reply@localhost>";
@@ -25,6 +25,8 @@ const TEXTS = {
     hello: "Բարև, {name}։",
     intro_confirmation: "Ձեր սեղանն ամրագրված է։ Սպասում ենք ձեզ։",
     intro_reminder: "Հիշեցնում ենք, որ վաղը սպասում ենք ձեզ։ Եթե չեք կարող գալ, խնդրում ենք չեղարկել ամրագրումը։",
+    restaurant: "Ռեստորան՝",
+    address: "Հասցե՝",
     date: "Ամսաթիվ՝",
     time: "Ժամ՝",
     guests: "Հյուրեր՝",
@@ -44,6 +46,8 @@ const TEXTS = {
     hello: "Здравствуйте, {name}!",
     intro_confirmation: "Ваш столик забронирован. Ждём вас!",
     intro_reminder: "Напоминаем, что ждём вас завтра. Если не сможете прийти, пожалуйста, отмените бронь.",
+    restaurant: "Ресторан:",
+    address: "Адрес:",
     date: "Дата:",
     time: "Время:",
     guests: "Гости:",
@@ -63,6 +67,8 @@ const TEXTS = {
     hello: "Hello {name},",
     intro_confirmation: "Your table is booked. We look forward to seeing you!",
     intro_reminder: "Just a reminder that we're expecting you tomorrow. If you can't make it, please cancel your booking.",
+    restaurant: "Restaurant:",
+    address: "Address:",
     date: "Date:",
     time: "Time:",
     guests: "Guests:",
@@ -137,12 +143,17 @@ async function send(to, subject, html) {
 
 // kind is "confirmation" or "reminder". b is a booking as the API returns it.
 function bookingEmail(b, kind) {
-  const tx = TEXTS[langOf(b.lang)];
+  const l = langOf(b.lang);
+  const tx = TEXTS[l];
   const findUrl = SITE_URL + "/find.html";
-  return send(b.email, tx["subject_" + kind] + " · " + config.restaurantName, layout([
+  const r = availability.restaurant(b.restaurantId);
+  const rName = r ? r.name[l] || r.name.en : config.restaurantName;
+  return send(b.email, tx["subject_" + kind] + " · " + rName, layout([
     esc(tx.hello.replace("{name}", b.name)),
     esc(tx["intro_" + kind]),
-    "<b>" + esc(tx.date) + "</b> " + esc(formatDate(b.date, b.lang)) + "<br>" +
+    "<b>" + esc(tx.restaurant) + "</b> " + esc(rName) + "<br>" +
+      (r ? "<b>" + esc(tx.address) + "</b> " + esc(r.address[l] || r.address.en) + "<br>" : "") +
+      "<b>" + esc(tx.date) + "</b> " + esc(formatDate(b.date, b.lang)) + "<br>" +
       "<b>" + esc(tx.time) + "</b> " + esc(b.time) + "<br>" +
       "<b>" + esc(tx.guests) + "</b> " + b.partySize + "<br>" +
       "<b>" + esc(tx.code) + '</b> <span style="font-size:20px;letter-spacing:2px;color:#9c3d24">' + esc(b.ref) + "</span>",

@@ -1,10 +1,12 @@
-// Guest booking page.
+// Guest booking page: pick a restaurant, then a day, party size and time.
 (function () {
-  const { $, formatDate, guests } = TB.ui;
+  const { $, esc, formatDate, guests, local, restaurantName, cuisineName } = TB.ui;
   const { t } = TB.i18n;
   const av = TB.availability;
   const cfg = TB.config;
 
+  // The chosen restaurant's id, or null while the list is shown. Kept in the address as ?r=.
+  let rid = null;
   let selectedTime = null;
   // Slots from the last render, used to offer waitlist times.
   let lastSlots = [];
@@ -36,10 +38,15 @@
     $("wl-back").addEventListener("click", showSlots);
     $("waitlist-form").addEventListener("submit", submitWaitlist);
     $("wl-done-btn").addEventListener("click", showSlots);
+    $("change-rest").addEventListener("click", showRestaurants);
 
     TB.i18n.onChange(redrawTexts);
     drawStaticTexts();
-    renderSlots();
+    renderRestaurants();
+    // A link like index.html?r=tsiran opens that restaurant straight away.
+    const fromUrl = new URLSearchParams(location.search).get("r");
+    if (fromUrl && av.restaurant(fromUrl)) chooseRestaurant(fromUrl);
+    else if (fromUrl) $("rest-unknown").classList.remove("hidden");
     prefillEmail();
   }
 
@@ -48,9 +55,64 @@
     for (const opt of $("party").options) opt.text = guests(Number(opt.value));
   }
 
+  // Today's seating hours, e.g. "12:00–14:30, 18:00–22:00".
+  function todayHours(r) {
+    const periods = r.hours[new Date().getDay()] || [];
+    if (!periods.length) return t("rest.closedToday");
+    return t("rest.today", { hours: periods.map(([a, b]) => a + "–" + b).join(", ") });
+  }
+
+  function renderRestaurants() {
+    const box = $("restaurant-list");
+    box.innerHTML = cfg.restaurants.map((x) => {
+      const r = av.restaurant(x.id);
+      return '<article class="restaurant-card">' +
+        "<h3>" + esc(local(r.name)) + "</h3>" +
+        '<p class="cuisine">' + esc(cuisineName(r.cuisine)) + "</p>" +
+        '<p class="small">' + esc(local(r.address)) + "</p>" +
+        (r.phone ? '<p class="small"><a href="tel:' + esc(r.phone.replace(/[^0-9+]/g, "")) + '">' + esc(r.phone) + "</a></p>" : "") +
+        '<p class="small muted">' + esc(todayHours(r)) + "</p>" +
+        '<span class="spacer"></span>' +
+        '<button type="button" class="btn" data-rest="' + esc(r.id) + '">' + esc(t("rest.choose")) + "</button>" +
+        "</article>";
+    }).join("");
+    box.querySelectorAll("button[data-rest]").forEach((btn) => {
+      btn.addEventListener("click", () => chooseRestaurant(btn.dataset.rest));
+    });
+  }
+
+  function drawRestaurantHead() {
+    const r = av.restaurant(rid);
+    $("rest-name").textContent = local(r.name);
+    $("rest-info").textContent = [cuisineName(r.cuisine), local(r.address), r.phone].filter(Boolean).join(" · ");
+  }
+
+  function chooseRestaurant(id) {
+    rid = id;
+    drawRestaurantHead();
+    $("rest-unknown").classList.add("hidden");
+    $("restaurants").classList.add("hidden");
+    $("booking").classList.remove("hidden");
+    history.replaceState(null, "", "?r=" + encodeURIComponent(id));
+    showSlots();
+    renderSlots();
+    window.scrollTo(0, 0);
+  }
+
+  function showRestaurants() {
+    rid = null;
+    showSlots();
+    $("booking").classList.add("hidden");
+    $("restaurants").classList.remove("hidden");
+    history.replaceState(null, "", location.pathname);
+  }
+
   // After a language switch: redraw every message without losing what the guest typed.
   function redrawTexts() {
     drawStaticTexts();
+    renderRestaurants();
+    if (!rid) return;
+    drawRestaurantHead();
     renderSlots();
     if (selectedTime) $("summary").textContent = summaryText(selectedTime);
     if (!$("waitlist-form").classList.contains("hidden")) {
@@ -89,6 +151,8 @@
 
   async function renderSlots() {
     const id = ++renderId;
+    if (!rid) return;
+    const r = rid;
     const date = $("date").value;
     const box = $("slots");
     box.innerHTML = "";
@@ -99,7 +163,7 @@
       $("slots-msg").textContent = t("msg.pickDate", { days: cfg.maxDaysAhead });
       return;
     }
-    if (av.startTimes(date).length === 0) {
+    if (av.startTimes(r, date).length === 0) {
       $("slots-msg").textContent = t("msg.closed", { date: formatDate(date) });
       return;
     }
@@ -107,14 +171,14 @@
     $("slots-msg").textContent = t("msg.loading");
     let held;
     try {
-      held = await TB.store.taken(date);
+      held = await TB.store.taken(r, date);
     } catch (err) {
       if (id === renderId) $("slots-msg").textContent = t("msg.network");
       return;
     }
     if (id !== renderId) return;
 
-    const slots = av.slots(date, partySize(), held);
+    const slots = av.slots(r, date, partySize(), held);
     lastSlots = slots;
     const open = slots.filter((s) => s.available).length;
     // Nothing to wait for once every time today has passed.
@@ -177,6 +241,7 @@
     const submit = $("waitlist-form").querySelector('button[type="submit"]');
     submit.disabled = true;
     const entry = {
+      restaurantId: rid,
       date: $("date").value,
       time: $("wl-time").value || null,
       partySize: partySize(),
@@ -228,6 +293,7 @@
     const date = $("date").value;
     const size = partySize();
     const details = {
+      restaurantId: rid,
       date,
       time: selectedTime,
       partySize: size,
@@ -242,7 +308,7 @@
     let booking;
     try {
       // Fetch fresh availability in case the slot was taken since the list was drawn.
-      const table = av.findTable(selectedTime, size, await TB.store.taken(date));
+      const table = av.findTable(rid, selectedTime, size, await TB.store.taken(rid, date));
       if (!table) throw new TB.store.SlotTakenError();
       booking = await TB.store.create({ ...details, tableId: table.id });
     } catch (err) {
@@ -267,6 +333,8 @@
   }
 
   function showConfirmation(booking) {
+    const r = av.restaurant(booking.restaurantId);
+    $("confirm-rest").textContent = r ? local(r.name) + " · " + local(r.address) : restaurantName(booking.restaurantId);
     $("confirm-text").textContent = t("conf.text", {
       name: booking.name, date: formatDate(booking.date), time: booking.time, guests: guests(booking.partySize),
     });

@@ -22,10 +22,23 @@
   <main class="wrap">
     <section class="hero">
       <h1 data-i18n="hero.title">Ամրագրեք սեղան</h1>
-      <p data-i18n="hero.text">Ընտրեք օրը, նշեք հյուրերի քանակը և ընտրեք ժամը։</p>
+      <p data-i18n="hero.text">Ընտրեք ռեստորանը, օրը, հյուրերի քանակը և ժամը։</p>
     </section>
 
-    <section class="card" id="booking">
+    <section id="restaurants">
+      <h2 class="section-title" data-i18n="rest.title">Ընտրեք ռեստորանը</h2>
+      <p class="error hidden" id="rest-unknown" data-i18n="rest.unknown"></p>
+      <div class="restaurant-list" id="restaurant-list"></div>
+    </section>
+
+    <section class="card hidden" id="booking">
+      <div class="restaurant-head">
+        <div>
+          <h2 id="rest-name"></h2>
+          <p class="muted small" id="rest-info"></p>
+        </div>
+        <button type="button" class="btn ghost small" id="change-rest" data-i18n="rest.change">Այլ ռեստորան</button>
+      </div>
       <form id="search-form" class="row">
         <label><span data-i18n="f.date">Ամսաթիվ</span>
           <input type="date" id="date" required>
@@ -104,6 +117,7 @@
       <div id="confirmation" class="hidden confirmation">
         <div class="tick" aria-hidden="true">&#10003;</div>
         <h2 data-i18n="conf.title">Ամրագրումը հաստատված է։</h2>
+        <p><strong id="confirm-rest"></strong></p>
         <p id="confirm-text"></p>
         <p><span data-i18n="conf.refLabel">Ձեր ամրագրման կոդը՝</span> <strong class="ref" id="confirm-ref"></strong></p>
         <p class="muted"><span data-i18n="conf.keep">Պահեք այս կոդը՝ ամրագրումը փոխելու կամ չեղարկելու համար։</span> <a href="find.html" data-i18n="lookup.title">Գտնել ամրագրումը կոդով</a></p>

@@ -155,6 +155,27 @@ input:focus, select:focus, textarea:focus, .slot:focus-visible, .btn:focus-visib
 .tick { width: 56px; height: 56px; margin: 0 auto 8px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); font-size: 28px; line-height: 56px; }
 .ref { font-family: ui-monospace, Consolas, monospace; font-size: 1.3rem; letter-spacing: .12em; color: var(--accent); }
 
+.section-title { font-size: 1.2rem; margin: 18px 0 0; }
+.restaurant-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin: 14px 0 18px; }
+.restaurant-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+.restaurant-card h3 { margin: 0; font-size: 1.1rem; }
+.restaurant-card .cuisine { color: var(--accent); font-size: .85rem; font-weight: 600; margin: 0; }
+.restaurant-card p { margin: 0; }
+.restaurant-card a { color: var(--muted); }
+.restaurant-card .btn { margin-top: auto; align-self: flex-start; }
+.restaurant-card .spacer { flex: 1; min-height: 6px; }
+.restaurant-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.restaurant-head h2 { margin: 0 0 2px; }
+.restaurant-head p { margin: 0; }
+
 .booking-box { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; }
 .booking-box p { margin: 4px 0; }
 .booking-box .btn { margin-top: 10px; }

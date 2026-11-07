@@ -1,4 +1,4 @@
-// Works out which start times are free for a party, and which table to give them.
+// Works out which start times are free for a party at a restaurant, and which table to give them.
 window.TB = window.TB || {};
 
 TB.availability = (function () {
@@ -22,9 +22,16 @@ TB.availability = (function () {
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
+  // The restaurant with this id, with the default hours and tables filled in; null if there is none.
+  function restaurant(id) {
+    const r = cfg.restaurants.find((x) => x.id === id);
+    return r ? { ...r, hours: r.hours || cfg.hours, tables: r.tables || cfg.tables } : null;
+  }
+
   // All start times the restaurant offers on a date, ignoring bookings.
-  function startTimes(date) {
-    const periods = cfg.hours[parseDate(date).getDay()] || [];
+  function startTimes(restaurantId, date) {
+    const r = restaurant(restaurantId);
+    const periods = (r && r.hours[parseDate(date).getDay()]) || [];
     const times = [];
     for (const [open, last] of periods) {
       for (let t = toMin(open); t <= toMin(last); t += cfg.slotIntervalMin) times.push(t);
@@ -37,8 +44,10 @@ TB.availability = (function () {
   }
 
   // Smallest table that seats the party and is free at the given time.
-  // `held` is the day's [{time, tableId}] list from TB.store.taken().
-  function findTable(time, partySize, held) {
+  // `held` is the restaurant's [{time, tableId}] list for the day from TB.store.taken().
+  function findTable(restaurantId, time, partySize, held) {
+    const r = restaurant(restaurantId);
+    if (!r) return null;
     const start = toMin(time);
     const taken = new Set(
       held
@@ -46,23 +55,23 @@ TB.availability = (function () {
         .map((b) => b.tableId)
     );
     return (
-      cfg.tables
+      r.tables
         .filter((t) => t.seats >= partySize && !taken.has(t.id))
         .sort((a, b) => a.seats - b.seats)[0] || null
     );
   }
 
   // Start times for the date, each marked available or not for this party.
-  function slots(date, partySize, held) {
+  function slots(restaurantId, date, partySize, held) {
     const now = new Date();
     const isToday = date === isoDate(now);
     const nowMin = now.getHours() * 60 + now.getMinutes();
-    return startTimes(date).map((t) => {
+    return startTimes(restaurantId, date).map((t) => {
       const time = toHHMM(t);
       const past = isToday && t <= nowMin;
-      return { time, past, available: !past && !!findTable(time, partySize, held) };
+      return { time, past, available: !past && !!findTable(restaurantId, time, partySize, held) };
     });
   }
 
-  return { slots, findTable, startTimes, toMin, toHHMM, parseDate, isoDate };
+  return { restaurant, slots, findTable, startTimes, toMin, toHHMM, parseDate, isoDate };
 })();

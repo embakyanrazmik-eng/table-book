@@ -1,6 +1,6 @@
 // Find a booking by code and email without signing in, and cancel it.
 (function () {
-  const { $, esc, formatDate, guests, statusLabel } = TB.ui;
+  const { $, esc, formatDate, guests, statusLabel, local } = TB.ui;
   const { t } = TB.i18n;
   const cfg = TB.config;
 
@@ -31,8 +31,11 @@
       return;
     }
     const cancelled = b.status === "cancelled";
+    const r = TB.availability.restaurant(b.restaurantId);
     out.innerHTML =
       '<div class="booking-box">' +
+      "<p>" + esc(t("lbl.restaurant")) + " <strong>" + esc(r ? local(r.name) : b.restaurantId) + "</strong>" +
+        (r ? '<br><span class="small muted">' + esc(local(r.address)) + "</span>" : "") + "</p>" +
       "<p><strong>" + esc(t("atTime", { date: formatDate(b.date), time: b.time })) + "</strong> · " + esc(guests(b.partySize)) + "</p>" +
       "<p>" + esc(t("lbl.name")) + " " + esc(b.name) + "</p>" +
       (b.notes ? "<p>" + esc(t("lbl.notes")) + " " + esc(b.notes) + "</p>" : "") +

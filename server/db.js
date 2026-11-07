@@ -2,7 +2,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
-const { ROOT } = require("./shared");
+const { ROOT, config } = require("./shared");
 
 const file = process.env.DB_FILE || path.join(ROOT, "data", "tablebook.db");
 fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -70,6 +70,17 @@ db.exec(`
     expires_at    INTEGER NOT NULL
   );
 `);
+
+// Bookings and waitlist entries belong to a restaurant. Databases from before the restaurant
+// list get the column added, and their rows go to the first restaurant in js/config.js.
+for (const table of ["bookings", "waitlist"]) {
+  const columns = db.prepare("SELECT name FROM pragma_table_info(?)").all(table).map((c) => c.name);
+  if (!columns.includes("restaurant_id")) {
+    const first = config.restaurants[0].id.replace(/'/g, "''");
+    db.exec("ALTER TABLE " + table + " ADD COLUMN restaurant_id TEXT NOT NULL DEFAULT '" + first + "'");
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS " + table + "_restaurant_day_idx ON " + table + " (restaurant_id, day)");
+}
 
 // Runs fn inside a write transaction, so checks and inserts can't interleave with another process.
 function transaction(fn) {

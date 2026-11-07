@@ -1,6 +1,6 @@
 // Client page: a signed-in guest sees and cancels their own bookings.
 (function () {
-  const { $, esc, formatDate, guests, statusLabel } = TB.ui;
+  const { $, esc, formatDate, guests, statusLabel, restaurantName } = TB.ui;
   const { t } = TB.i18n;
   const av = TB.availability;
   const cfg = TB.config;
@@ -95,7 +95,8 @@
 
     const item = (b) =>
       '<div class="booking-box">' +
-      "<p><strong>" + esc(atTime(b.date, b.time)) + "</strong> · " + esc(guests(b.partySize)) + "</p>" +
+      "<p><strong>" + esc(restaurantName(b.restaurantId)) + "</strong></p>" +
+      "<p>" + esc(atTime(b.date, b.time)) + " · " + esc(guests(b.partySize)) + "</p>" +
       '<p class="small muted">' + esc(t("lbl.code")) + ' <span class="mono">' + esc(b.ref) + "</span>" + (b.notes ? " · " + esc(b.notes) : "") + "</p>" +
       '<p><span class="badge ' + esc(b.status) + '">' + esc(statusLabel(b.status)) + "</span></p>" +
       (b.status === "confirmed" && b.date >= today

@@ -1,6 +1,7 @@
 // Staff page: day view of bookings, floor timeline, seat/cancel actions.
 (function () {
-  const { $, esc, formatDate, statusLabel, areaName } = TB.ui;
+  const { $, esc, formatDate, statusLabel, areaName, restaurantName } = TB.ui;
+  const REST_KEY = "tablebook.staffRestaurant";
   const { t } = TB.i18n;
   const av = TB.availability;
   const cfg = TB.config;
@@ -13,6 +14,7 @@
     document.title = t("admin.title");
     TB.i18n.onChange(() => {
       document.title = t("admin.title");
+      drawRestaurantNames();
       if (!$("dashboard").classList.contains("hidden")) render();
     });
     // Signing in happens on the shared sign-in page, which sends guests on to their own page.
@@ -23,7 +25,38 @@
     open();
   }
 
+  function restId() {
+    return $("admin-rest").value;
+  }
+
+  function drawRestaurantNames() {
+    for (const opt of $("admin-rest").options) opt.text = restaurantName(opt.value);
+  }
+
+  // The restaurant picked last time on this device, else the first one.
+  function setUpRestaurants() {
+    const select = $("admin-rest");
+    for (const r of cfg.restaurants) select.add(new Option("", r.id));
+    let saved = null;
+    try {
+      saved = localStorage.getItem(REST_KEY);
+    } catch (e) {
+      // Not remembered; the first restaurant is shown.
+    }
+    if (saved && av.restaurant(saved)) select.value = saved;
+    drawRestaurantNames();
+    select.addEventListener("change", () => {
+      try {
+        localStorage.setItem(REST_KEY, restId());
+      } catch (e) {
+        // Not remembered, but the page still switches.
+      }
+      render();
+    });
+  }
+
   function open() {
+    setUpRestaurants();
     $("dashboard").classList.remove("hidden");
     $("admin-date").value = av.isoDate(new Date());
     $("admin-date").addEventListener("change", render);
@@ -48,10 +81,11 @@
   async function render() {
     const id = ++renderId;
     const date = $("admin-date").value;
-    if (!date) return;
+    const rid = restId();
+    if (!date || !rid) return;
     let all, waitlist;
     try {
-      [all, waitlist] = await Promise.all([TB.store.listForDate(date), TB.store.waitlistForDate(date)]);
+      [all, waitlist] = await Promise.all([TB.store.listForDate(rid, date), TB.store.waitlistForDate(rid, date)]);
     } catch (err) {
       console.error(err);
       if (id === renderId) $("stats").textContent = t("stats.network");
@@ -71,24 +105,24 @@
       "<span>" + esc(formatDate(date)) + "</span>";
 
     renderRows(all);
-    renderTimeline(date, active);
-    renderWaitlist(date, waitlist, active);
+    renderTimeline(rid, date, active);
+    renderWaitlist(rid, date, waitlist, active);
   }
 
   // Free table for a waitlist entry right now, e.g. "19:30 · T5", or "" if none.
-  function freeTableFor(date, w, active) {
+  function freeTableFor(rid, date, w, active) {
     const held = active.map((b) => ({ time: b.time, tableId: b.tableId }));
-    const slot = av.slots(date, w.partySize, held).find((s) => s.available && (!w.time || s.time === w.time));
-    return slot ? slot.time + " · " + av.findTable(slot.time, w.partySize, held).id : "";
+    const slot = av.slots(rid, date, w.partySize, held).find((s) => s.available && (!w.time || s.time === w.time));
+    return slot ? slot.time + " · " + av.findTable(rid, slot.time, w.partySize, held).id : "";
   }
 
-  function renderWaitlist(date, waitlist, active) {
+  function renderWaitlist(rid, date, waitlist, active) {
     // Open entries first, oldest first within each group.
     const done = (w) => w.status === "booked" || w.status === "removed";
     const list = waitlist.slice().sort((a, b) => done(a) - done(b) || String(a.createdAt).localeCompare(String(b.createdAt)));
     $("wl-empty").classList.toggle("hidden", list.length > 0);
     $("wl-rows").innerHTML = list.map((w) => {
-      const free = done(w) ? "" : freeTableFor(date, w, active);
+      const free = done(w) ? "" : freeTableFor(rid, date, w, active);
       return '<tr class="wl-' + esc(w.status) + '">' +
         "<td>" + esc(w.time || t("wl.any")) + "</td>" +
         "<td>" + esc(w.name) + "</td>" +
@@ -164,9 +198,9 @@
     return "";
   }
 
-  function renderTimeline(date, bookings) {
+  function renderTimeline(rid, date, bookings) {
     const el = $("timeline");
-    const times = av.startTimes(date);
+    const times = av.startTimes(rid, date);
     if (times.length === 0) {
       el.innerHTML = '<p class="muted">' + esc(t("timeline.closed")) + "</p>";
       return;
@@ -182,7 +216,7 @@
     }
 
     let html = '<div class="tl-row tl-head"><div class="tl-label"></div><div class="tl-track">' + ticks + "</div></div>";
-    for (const table of cfg.tables) {
+    for (const table of av.restaurant(rid).tables) {
       const blocks = bookings.filter((b) => b.tableId === table.id).map((b) => {
         const s = av.toMin(b.time);
         return '<div class="tl-block ' + esc(b.status) + '" style="left:' + pct(s) + "%;width:" +

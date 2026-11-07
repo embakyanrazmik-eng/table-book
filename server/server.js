@@ -86,11 +86,17 @@ function password(v) {
   return v;
 }
 
+// A restaurant id from js/config.js.
+function restaurantId(v) {
+  if (typeof v !== "string" || !av.restaurant(v)) throw bad("restaurant");
+  return v;
+}
+
 // ---------- Rows to the shapes the pages use ----------
 
 function bookingOut(r) {
   return {
-    ref: r.ref, date: r.day, time: r.start_time, partySize: r.party_size, tableId: r.table_id,
+    ref: r.ref, restaurantId: r.restaurant_id, date: r.day, time: r.start_time, partySize: r.party_size, tableId: r.table_id,
     name: r.name, phone: r.phone, email: r.email, notes: r.notes, status: r.status, lang: r.lang,
     createdAt: r.created_at,
   };
@@ -98,15 +104,15 @@ function bookingOut(r) {
 
 function waitlistOut(r) {
   return {
-    id: r.id, date: r.day, time: r.start_time, partySize: r.party_size, name: r.name,
+    id: r.id, restaurantId: r.restaurant_id, date: r.day, time: r.start_time, partySize: r.party_size, name: r.name,
     phone: r.phone, email: r.email, notes: r.notes, status: r.status, createdAt: r.created_at,
   };
 }
 
-// Tables held on a day, without any guest details.
-function held(day) {
-  return db.prepare("SELECT start_time AS time, table_id AS tableId FROM bookings WHERE day = ? AND status <> 'cancelled'")
-    .all(day).map((r) => ({ time: r.time, tableId: r.tableId }));
+// Tables held at a restaurant on a day, without any guest details.
+function held(rid, day) {
+  return db.prepare("SELECT start_time AS time, table_id AS tableId FROM bookings WHERE restaurant_id = ? AND day = ? AND status <> 'cancelled'")
+    .all(rid, day).map((r) => ({ time: r.time, tableId: r.tableId }));
 }
 
 function newRef() {
@@ -168,11 +174,12 @@ route("GET", "/api/me", (ctx) => ({
   role: ctx.user ? (ctx.user.isStaff ? "staff" : "guest") : null,
 }));
 
-route("GET", "/api/taken", (ctx) => held(anyDate(ctx.query.get("date"))));
+route("GET", "/api/taken", (ctx) => held(restaurantId(ctx.query.get("restaurant")), anyDate(ctx.query.get("date"))));
 
 route("POST", "/api/bookings", (ctx) => {
   limit(ctx, "book", 30, 60);
   const b = ctx.body;
+  const rid = restaurantId(b.restaurantId);
   const day = bookableDate(b.date);
   const partySize = int(b.partySize, 1, cfg.maxPartySize);
   const fields = {
@@ -184,15 +191,15 @@ route("POST", "/api/bookings", (ctx) => {
   };
   const booking = transaction(() => {
     // The server picks the table itself, from the same rules the page uses.
-    const taken = held(day);
-    const slot = av.slots(day, partySize, taken).find((s) => s.time === b.time);
+    const taken = held(rid, day);
+    const slot = av.slots(rid, day, partySize, taken).find((s) => s.time === b.time);
     if (!slot || slot.past) throw bad("time");
     if (!slot.available) throw new HttpError(409, "slot_taken");
-    const table = av.findTable(slot.time, partySize, taken);
+    const table = av.findTable(rid, slot.time, partySize, taken);
     const ref = newRef();
-    db.prepare(`INSERT INTO bookings (ref, day, start_time, party_size, table_id, name, phone, email, notes, lang)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(ref, day, slot.time, partySize, table.id, fields.name, fields.phone, fields.email, fields.notes, fields.lang);
+    db.prepare(`INSERT INTO bookings (ref, restaurant_id, day, start_time, party_size, table_id, name, phone, email, notes, lang)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(ref, rid, day, slot.time, partySize, table.id, fields.name, fields.phone, fields.email, fields.notes, fields.lang);
     return bookingOut(db.prepare("SELECT * FROM bookings WHERE ref = ?").get(ref));
   });
   // A broken email setup must never stop the booking itself.
@@ -218,15 +225,16 @@ route("POST", "/api/bookings/cancel", (ctx) => {
 route("POST", "/api/waitlist", (ctx) => {
   limit(ctx, "book", 30, 60);
   const w = ctx.body;
+  const rid = restaurantId(w.restaurantId);
   const day = bookableDate(w.date);
   let time = null;
   if (w.time) {
-    if (!av.startTimes(day).map(av.toHHMM).includes(w.time)) throw bad("time");
+    if (!av.startTimes(rid, day).map(av.toHHMM).includes(w.time)) throw bad("time");
     time = w.time;
   }
-  const r = db.prepare(`INSERT INTO waitlist (day, start_time, party_size, name, phone, email, notes)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)`)
-    .run(day, time, int(w.partySize, 1, cfg.maxPartySize), text(w.name, 80, 1), phone(w.phone), optionalEmail(w.email), text(w.notes, 300));
+  const r = db.prepare(`INSERT INTO waitlist (restaurant_id, day, start_time, party_size, name, phone, email, notes)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(rid, day, time, int(w.partySize, 1, cfg.maxPartySize), text(w.name, 80, 1), phone(w.phone), optionalEmail(w.email), text(w.notes, 300));
   return { id: Number(r.lastInsertRowid) };
 });
 
@@ -298,7 +306,8 @@ route("POST", "/api/auth/signout", (ctx) => {
 
 route("GET", "/api/staff/bookings", (ctx) => {
   requireStaff(ctx);
-  return db.prepare("SELECT * FROM bookings WHERE day = ? ORDER BY start_time").all(anyDate(ctx.query.get("date"))).map(bookingOut);
+  return db.prepare("SELECT * FROM bookings WHERE restaurant_id = ? AND day = ? ORDER BY start_time")
+    .all(restaurantId(ctx.query.get("restaurant")), anyDate(ctx.query.get("date"))).map(bookingOut);
 });
 
 route("POST", "/api/staff/bookings/:ref/status", (ctx) => {
@@ -311,7 +320,8 @@ route("POST", "/api/staff/bookings/:ref/status", (ctx) => {
 
 route("GET", "/api/staff/waitlist", (ctx) => {
   requireStaff(ctx);
-  return db.prepare("SELECT * FROM waitlist WHERE day = ? ORDER BY created_at").all(anyDate(ctx.query.get("date"))).map(waitlistOut);
+  return db.prepare("SELECT * FROM waitlist WHERE restaurant_id = ? AND day = ? ORDER BY created_at")
+    .all(restaurantId(ctx.query.get("restaurant")), anyDate(ctx.query.get("date"))).map(waitlistOut);
 });
 
 route("POST", "/api/staff/waitlist/:id/status", (ctx) => {
