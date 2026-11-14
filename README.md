@@ -44,7 +44,7 @@ npm run staff -- add you@example.com yourpassword
 npm start
 ```
 
-Then open http://localhost:8080. Without SMTP settings, emails (including sign-in links) are printed in the server console.
+Then open http://localhost:3000. Without SMTP settings, emails (including sign-in links) are printed in the server console.
 
 ## Configure
 

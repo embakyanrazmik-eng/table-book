@@ -13,7 +13,7 @@ const { db, transaction, file: dbFile } = require("./db");
 const auth = require("./auth");
 const mail = require("./mail");
 
-const PORT = Number(process.env.PORT || 8080);
+const PORT = Number(process.env.PORT || 3000);
 const TRUST_PROXY = process.env.TRUST_PROXY === "1";
 const SECURE_COOKIE = mail.SITE_URL.startsWith("https://");
 const REMINDER_HOUR = Number(process.env.REMINDER_HOUR || 10);

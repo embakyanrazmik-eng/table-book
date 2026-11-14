@@ -3,7 +3,7 @@
 // emails are printed to the server console instead, which is handy for trying things out.
 const { config, availability } = require("./shared");
 
-const SITE_URL = (process.env.SITE_URL || "http://localhost:" + (process.env.PORT || 8080)).replace(/\/+$/, "");
+const SITE_URL = (process.env.SITE_URL || "http://localhost:" + (process.env.PORT || 3000)).replace(/\/+$/, "");
 const FROM = process.env.MAIL_FROM || config.restaurantName + " <no-reply@localhost>";
 
 let transport = null;

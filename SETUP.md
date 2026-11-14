@@ -29,7 +29,7 @@ npm run staff -- add ваш-email@example.com ваш-пароль
 npm start
 ```
 
-Откройте http://localhost:8080. Сервер пишет в окне, где лежит база (`data/tablebook.db`) и отправляются ли письма. Остановить: `Ctrl+C`.
+Откройте http://localhost:3000. Сервер пишет в окне, где лежит база (`data/tablebook.db`) и отправляются ли письма. Остановить: `Ctrl+C`.
 
 **Аккаунты персонала:**
 - добавить сотрудника или сменить ему пароль: `npm run staff -- add email пароль`;
@@ -105,7 +105,7 @@ npm start
 5. **HTTPS.** Замените содержимое `/etc/caddy/Caddyfile` на:
    ```
    book.myrestaurant.am {
-       reverse_proxy localhost:8080
+       reverse_proxy localhost:3000
    }
    ```
    ```bash
