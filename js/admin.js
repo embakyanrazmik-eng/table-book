@@ -183,6 +183,30 @@
     };
     $("menu-by-rest").addEventListener("click", () => pick("rest"));
     $("menu-by-city").addEventListener("click", () => pick("city"));
+
+    // Phones: the ☰ button opens the menu as a drawer; ✕, a tap outside or Escape closes it.
+    $("menu-toggle").addEventListener("click", () => setDrawer(true));
+    $("menu-close").addEventListener("click", () => setDrawer(false));
+    $("menu-backdrop").addEventListener("click", () => setDrawer(false));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && drawerOpen) setDrawer(false);
+    });
+    // Turning a tablet or widening the window shows the menu in place, so the drawer is let go.
+    PHONE.addEventListener("change", () => { if (!PHONE.matches && drawerOpen) setDrawer(false, true); });
+  }
+
+  const PHONE = window.matchMedia("(max-width: 639px)");
+  let drawerOpen = false;
+
+  function setDrawer(open, quiet) {
+    drawerOpen = open;
+    document.body.classList.toggle("menu-open", open);
+    $("menu-backdrop").hidden = !open;
+    $("menu-toggle").setAttribute("aria-expanded", String(open));
+    if (quiet) return;
+    // Focus moves into the drawer, and back to the ☰ button when it closes.
+    if (open) $("menu-close").focus();
+    else $("menu-toggle").focus();
   }
 
   function total(ids) {
@@ -230,6 +254,10 @@
     $("menu-date").textContent = date ? formatDate(date) : "";
     const all = total(Object.keys(lastSummary));
     $("menu-total").innerHTML = stat(all.bookings, "stats.bookings") + stat(all.guests, "stats.guests") + stat(all.waiting, "stats.waiting");
+    // The ☰ button on phones shows the day's booking count across all venues.
+    $("menu-toggle-count").textContent = all.bookings;
+    $("menu-toggle-count").classList.toggle("zero", !all.bookings);
+    $("menu-toggle-count").title = all.bookings + " " + t("stats.bookings", { n: all.bookings });
 
     const list = $("menu-list");
     list.innerHTML = menuGroups().map((g) => {
@@ -254,8 +282,11 @@
     list.querySelectorAll("button[data-place]").forEach((btn) => {
       btn.addEventListener("click", () => {
         chooseVenue(btn.dataset.place);
-        // On a phone the menu sits above the day view: bring the day view into sight.
-        if (signedIn && window.matchMedia("(max-width: 639px)").matches) $("admin-rest").scrollIntoView({ behavior: "smooth", block: "start" });
+        // On a phone the pick closes the drawer, showing the venue's day view (or the sign-in form).
+        if (drawerOpen) {
+          setDrawer(false);
+          window.scrollTo({ top: 0 });
+        }
       });
     });
   }

@@ -28,7 +28,15 @@
     <div class="admin-layout">
       <!-- Left: every restaurant and city with the day's totals, shown signed in or not.
            Right: the admin sign-in form, or after signing in the day view of the picked venue. -->
+      <!-- On phones the menu folds into this ☰ button and opens as a drawer from the left. -->
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-controls="admin-menu" aria-expanded="false">
+        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="menu-toggle-text" data-i18n="menu.title">Ռեստորաններ և քաղաքներ</span>
+        <span class="menu-count zero" id="menu-toggle-count">0</span>
+      </button>
+      <div class="menu-backdrop" id="menu-backdrop" hidden></div>
       <aside class="card admin-menu" id="admin-menu">
+        <button type="button" class="menu-close" id="menu-close" data-i18n-aria="menu.close">&times;</button>
         <h2 data-i18n="menu.title">Ռեստորաններ և քաղաքներ</h2>
         <p class="muted small menu-date" id="menu-date"></p>
         <div class="menu-total" id="menu-total"></div>
