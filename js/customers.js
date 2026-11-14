@@ -5,6 +5,8 @@
   const cfg = TB.config;
 
   let list = [];
+  // Kept so the sign-in message can be redrawn when the language changes.
+  let loginMsg = null;
 
   function setTitle() {
     document.title = t("cust.title") + " · " + cfg.restaurantName;
@@ -15,14 +17,56 @@
     setTitle();
     TB.i18n.onChange(() => {
       setTitle();
+      if (loginMsg) $("cust-login-msg").textContent = t(loginMsg);
       render();
     });
-    if ((await TB.auth.role()) !== "staff") {
-      $("cust-locked").classList.remove("hidden");
-      return;
-    }
-    $("cust-page").classList.remove("hidden");
     $("cust-q").addEventListener("input", render);
+    $("cust-login-form").addEventListener("submit", signIn);
+    if ((await TB.auth.role()) === "staff") open();
+    else {
+      $("cust-login").classList.remove("hidden");
+      $("cust-email").focus();
+    }
+  }
+
+  function setLoginMsg(key) {
+    loginMsg = key;
+    $("cust-login-msg").className = key ? "error" : "";
+    $("cust-login-msg").textContent = key ? t(key) : "";
+  }
+
+  // Only staff accounts get in. A guest's correct password is not enough: they are signed
+  // straight back out, so a guest session never stays behind on this page.
+  async function signIn(e) {
+    e.preventDefault();
+    const btn = $("cust-login-submit");
+    btn.disabled = true;
+    setLoginMsg(null);
+    try {
+      const r = await TB.store.passwordSignIn($("cust-email").value, $("cust-password").value);
+      if (r === "staff") {
+        $("cust-login").classList.add("hidden");
+        $("cust-login-form").reset();
+        TB.auth.drawNav();
+        open();
+        return;
+      }
+      if (r === "guest") {
+        await TB.store.signOut();
+        setLoginMsg("cust.notStaff");
+      } else {
+        setLoginMsg("login.wrong");
+      }
+    } catch (err) {
+      console.error(err);
+      setLoginMsg(err.status === 429 ? "msg.tooMany" : "msg.network");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function open() {
+    $("cust-page").classList.remove("hidden");
     try {
       list = await TB.store.customers();
     } catch (err) {

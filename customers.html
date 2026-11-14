@@ -18,6 +18,7 @@
         <a href="login.html" id="auth-link" data-i18n="nav.signInUp">Մուտք / Գրանցում</a>
         <a href="find.html" data-i18n="nav.find">Գտնել ամրագրումը</a>
         <a href="admin.html" id="admin-link" data-i18n="nav.staff">Ադմին վահանակ</a>
+        <a href="customers.html" aria-current="page" data-i18n="nav.customers">Հաճախորդներ</a>
         <button type="button" class="nav-btn hidden" id="auth-signout" data-i18n="btn.signOut">Ելք</button>
         <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / Լեզու / Язык"></div>
       </nav>
@@ -25,16 +26,24 @@
   </header>
 
   <main class="wrap wide">
-    <!-- Guests' names and contacts: shown only to a signed-in admin. -->
-    <section class="card narrow hidden" id="cust-locked">
-      <h2 data-i18n="cust.title">Հաճախորդներ</h2>
-      <p class="muted" data-i18n="cust.locked">Այս էջը միայն ադմինների համար է։ Մուտք գործեք ադմին վահանակից։</p>
-      <a class="btn" href="admin.html" data-i18n="cust.toAdmin">Անցնել ադմին վահանակ</a>
+    <!-- Guests' names and contacts: the page has its own sign-in, for staff accounts only. -->
+    <section class="card narrow hidden" id="cust-login">
+      <h2 data-i18n="cust.loginTitle">Մուտք հաճախորդների էջ</h2>
+      <p class="muted" data-i18n="cust.loginIntro">Հաճախորդների տվյալները տեսանելի են միայն աշխատակիցներին։ Մուտք գործեք աշխատակցի էլ. փոստով և գաղտնաբառով։</p>
+      <form id="cust-login-form" class="login-form">
+        <label><span data-i18n="f.email">Էլ. փոստ</span>
+          <input type="email" id="cust-email" required autocomplete="username">
+        </label>
+        <label><span data-i18n="f.password">Գաղտնաբառ</span>
+          <input type="password" id="cust-password" required autocomplete="current-password">
+        </label>
+        <button type="submit" class="btn" id="cust-login-submit" data-i18n="btn.signIn">Մուտք</button>
+      </form>
+      <p id="cust-login-msg"></p>
     </section>
 
     <div id="cust-page" class="hidden">
       <div class="hero">
-        <p class="muted small"><a href="admin.html" class="back-link" data-i18n="cust.back">← Ադմին վահանակ</a></p>
         <h1 data-i18n="cust.title">Հաճախորդներ</h1>
         <p data-i18n="cust.sub">Բոլոր հյուրերը, ովքեր ամրագրել են կամ գրանցվել սպասման ցուցակում՝ կապ հաստատելու համար։</p>
       </div>
