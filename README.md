@@ -5,7 +5,7 @@ A restaurant table booking web app: plain HTML, CSS and JavaScript pages plus a 
 ## Features
 
 **Guests** (`index.html`)
-- Choose a restaurant from the list (name, cuisine, address, phone, today's hours); `index.html?r=<id>` opens one directly
+- Choose a restaurant from the list (name, cuisine, address, phone, today's hours), filter it by city, and pick the branch in the city you want; `index.html?r=<id>` opens a restaurant or branch directly
 - Pick a date and party size and see which start times are free at that restaurant
 - Book with name, phone, email and special requests; get a 6-character reference
 - Link to the client page and to find-by-code from the confirmation
@@ -24,7 +24,7 @@ A restaurant table booking web app: plain HTML, CSS and JavaScript pages plus a 
 - See and cancel all bookings made with their email; set or change a password
 
 **Staff** (`admin.html`, signed-in staff only)
-- Restaurant picker (remembered on the device), then a day view with booking count and covers
+- Restaurant and branch picker (remembered on the device), then a day view with booking count and covers
 - Floor timeline showing which table is held when
 - Mark guests as seated, or cancel bookings
 - Waitlist for the day, flagged when a suitable table is free; mark entries contacted, booked or removed
@@ -48,7 +48,7 @@ Then open http://localhost:3000. Without SMTP settings, emails (including sign-i
 
 ## Configure
 
-- [`js/config.js`](js/config.js): site name, the restaurant list (name, cuisine, address, phone, and optionally their own hours and tables), default opening hours and tables, booking length, how far ahead guests can book, the largest party size. The pages and the server both read this file; restart the server after changing it.
+- [`js/config.js`](js/config.js): site name, the restaurant list (name, cuisine, address, phone, city, branches in other cities, and optionally their own hours and tables), default opening hours and tables, booking length, how far ahead guests can book, the largest party size. The pages and the server both read this file; restart the server after changing it.
 - `.env` (copy [`.env.example`](.env.example)): port, public site address, time zone, database file, SMTP for email, reminder hour.
 
 Staff accounts: `npm run staff -- add <email> <password>`, `npm run staff -- remove <email>`, `npm run staff -- list`.

@@ -26,7 +26,7 @@
 
   <section class="hero-banner" id="hero">
     <div class="wrap">
-      <p class="eyebrow" data-i18n="hero.eyebrow">Երևանի լավագույն սեղանները</p>
+      <p class="eyebrow" data-i18n="hero.eyebrow">Հայաստանի լավագույն սեղանները</p>
       <h1 data-i18n="hero.title">Ամրագրեք սեղան</h1>
       <p class="hero-text" data-i18n="hero.text">Ընտրեք ռեստորանը, օրը, հյուրերի քանակը և ժամը։</p>
       <a class="btn hero-btn" href="#restaurants" data-i18n="rest.title">Ընտրեք ռեստորանը</a>
@@ -36,7 +36,8 @@
   <main class="wrap">
     <section id="restaurants">
       <h2 class="section-title" data-i18n="rest.title">Ընտրեք ռեստորանը</h2>
-      <p class="section-sub muted" data-i18n="rest.sub">Չորս տարբեր խոհանոց՝ մեկ ամրագրման համակարգում։</p>
+      <p class="section-sub muted" data-i18n="rest.sub">Ութ ռեստորան Հայաստանի վեց քաղաքներում՝ մեկ ամրագրման համակարգում։</p>
+      <div class="city-filter" id="city-filter" role="group"></div>
       <p class="error hidden" id="rest-unknown" data-i18n="rest.unknown"></p>
       <div class="restaurant-list" id="restaurant-list"></div>
     </section>
@@ -48,6 +49,7 @@
           <p class="cuisine" id="rest-cuisine"></p>
           <h2 id="rest-name"></h2>
           <p class="muted small" id="rest-info"></p>
+          <div class="branch-pick hidden" id="branch-pick" role="group"></div>
         </div>
         <button type="button" class="btn ghost small" id="change-rest" data-i18n="rest.change">Այլ ռեստորան</button>
       </div>

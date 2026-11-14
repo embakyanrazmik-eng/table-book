@@ -83,14 +83,23 @@
     return $("admin-rest").value;
   }
 
+  // Each restaurant is a group, with one option per city it has a venue in.
   function drawRestaurantNames() {
+    for (const group of $("admin-rest").querySelectorAll("optgroup")) {
+      group.label = TB.ui.local(av.restaurant(group.dataset.main).name);
+    }
     for (const opt of $("admin-rest").options) opt.text = restaurantName(opt.value);
   }
 
   // The restaurant picked last time on this device, else the first one.
   function setUpRestaurants() {
     const select = $("admin-rest");
-    for (const r of cfg.restaurants) select.add(new Option("", r.id));
+    for (const r of cfg.restaurants) {
+      const group = document.createElement("optgroup");
+      group.dataset.main = r.id;
+      for (const p of av.branches(r.id)) group.appendChild(new Option("", p.id));
+      select.appendChild(group);
+    }
     let saved = null;
     try {
       saved = localStorage.getItem(REST_KEY);

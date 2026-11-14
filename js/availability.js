@@ -22,10 +22,43 @@ TB.availability = (function () {
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
-  // The restaurant with this id, with the default hours and tables filled in; null if there is none.
+  // A bookable place: a restaurant's main venue or one of its branches. A branch takes the
+  // restaurant's name, cuisine and photo, and its hours and tables unless it sets its own.
+  // `mainId` is the restaurant's own id, the same for all its branches.
+  function place(main, p) {
+    const { branches, ...base } = main;
+    return {
+      ...base,
+      ...p,
+      mainId: main.id,
+      hours: p.hours || main.hours || cfg.hours,
+      tables: p.tables || main.tables || cfg.tables,
+    };
+  }
+
+  // The restaurant or branch with this id, with hours and tables filled in; null if there is none.
   function restaurant(id) {
-    const r = cfg.restaurants.find((x) => x.id === id);
-    return r ? { ...r, hours: r.hours || cfg.hours, tables: r.tables || cfg.tables } : null;
+    for (const r of cfg.restaurants) {
+      if (r.id === id) return place(r, r);
+      const b = (r.branches || []).find((x) => x.id === id);
+      if (b) return place(r, b);
+    }
+    return null;
+  }
+
+  // A restaurant's main venue followed by its branches.
+  function branches(mainId) {
+    const r = cfg.restaurants.find((x) => x.id === mainId);
+    return r ? [place(r, r), ...(r.branches || []).map((b) => place(r, b))] : [];
+  }
+
+  // Every city with at least one venue, in the order they first appear in config.js.
+  function cities() {
+    const seen = [];
+    for (const r of cfg.restaurants) {
+      for (const p of branches(r.id)) if (p.city && !seen.includes(p.city)) seen.push(p.city);
+    }
+    return seen;
   }
 
   // All start times the restaurant offers on a date, ignoring bookings.
@@ -73,5 +106,5 @@ TB.availability = (function () {
     });
   }
 
-  return { restaurant, slots, findTable, startTimes, toMin, toHHMM, parseDate, isoDate };
+  return { restaurant, branches, cities, slots, findTable, startTimes, toMin, toHHMM, parseDate, isoDate };
 })();

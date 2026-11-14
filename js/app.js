@@ -1,6 +1,6 @@
 // Guest booking page: pick a restaurant, then a day, party size and time.
 (function () {
-  const { $, esc, formatDate, guests, local, restaurantName, cuisineName } = TB.ui;
+  const { $, esc, formatDate, guests, local, restaurantName, cuisineName, cityName } = TB.ui;
   const { t } = TB.i18n;
   const av = TB.availability;
   const cfg = TB.config;
@@ -13,6 +13,9 @@
   // Kept so their messages can be redrawn when the language changes.
   let lastBooking = null;
   let lastWaitlist = null;
+  // City picked above the list (null = all cities), and the branch shown on each card by restaurant id.
+  let cityFilter = null;
+  let cardBranch = {};
 
   function init() {
     $("brand").textContent = cfg.restaurantName;
@@ -73,11 +76,43 @@
     return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + "</svg>";
   }
 
+  function pill(text, pressed, attrs, small) {
+    return '<button type="button" class="pill' + (small ? " small" : "") + '" aria-pressed="' + pressed + '" ' + attrs + ">" + esc(text) + "</button>";
+  }
+
+  function renderCityFilter() {
+    const box = $("city-filter");
+    box.setAttribute("aria-label", t("rest.city"));
+    box.innerHTML = [null, ...av.cities()].map((c) =>
+      pill(c ? cityName(c) : t("rest.allCities"), c === cityFilter, 'data-city="' + esc(c || "") + '"')
+    ).join("");
+    box.querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cityFilter = btn.dataset.city || null;
+        cardBranch = {};
+        renderRestaurants();
+      });
+    });
+  }
+
+  // One card per restaurant. A restaurant in several cities gets city buttons that switch the
+  // card's address, phone and hours; with a city filter on, that city's branch is shown first.
   function renderRestaurants() {
+    renderCityFilter();
     const box = $("restaurant-list");
-    box.innerHTML = cfg.restaurants.map((x) => {
-      const r = av.restaurant(x.id);
+    const groups = cfg.restaurants
+      .map((x) => av.branches(x.id))
+      .filter((ps) => !cityFilter || ps.some((p) => p.city === cityFilter));
+    box.innerHTML = groups.map((ps) => {
+      const main = ps[0];
+      const r = ps.find((p) => p.id === cardBranch[main.id]) ||
+        (cityFilter && ps.find((p) => p.city === cityFilter)) || main;
       const name = local(r.name);
+      const cityButtons = ps.length > 1
+        ? '<div class="rc-cities" role="group" aria-label="' + esc(t("rest.city")) + '">' +
+            ps.map((p) => pill(cityName(p.city), p.id === r.id, 'data-main="' + esc(main.id) + '" data-place="' + esc(p.id) + '"', true)).join("") +
+          "</div>"
+        : "";
       return '<article class="restaurant-card">' +
         '<div class="rc-photo">' +
           (r.image ? '<img src="' + esc(r.image) + '" alt="' + esc(name) + '" loading="lazy">' : "") +
@@ -85,6 +120,7 @@
         "</div>" +
         '<div class="rc-body">' +
           "<h3>" + esc(name) + "</h3>" +
+          cityButtons +
           '<p class="rc-line">' + icon("pin") + "<span>" + esc(local(r.address)) + "</span></p>" +
           (r.phone ? '<p class="rc-line">' + icon("phone") + '<a href="tel:' + esc(r.phone.replace(/[^0-9+]/g, "")) + '">' + esc(r.phone) + "</a></p>" : "") +
           '<p class="rc-line muted">' + icon("clock") + "<span>" + esc(todayHours(r)) + "</span></p>" +
@@ -95,13 +131,29 @@
     box.querySelectorAll("button[data-rest]").forEach((btn) => {
       btn.addEventListener("click", () => chooseRestaurant(btn.dataset.rest));
     });
+    box.querySelectorAll("button[data-place]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cardBranch[btn.dataset.main] = btn.dataset.place;
+        renderRestaurants();
+      });
+    });
   }
 
   function drawRestaurantHead() {
     const r = av.restaurant(rid);
-    $("rest-name").textContent = local(r.name);
+    $("rest-name").textContent = restaurantName(rid);
     $("rest-cuisine").textContent = cuisineName(r.cuisine);
     $("rest-info").textContent = [local(r.address), r.phone].filter(Boolean).join(" · ");
+    // The same restaurant's other cities, to switch branch without going back to the list.
+    const ps = av.branches(r.mainId);
+    const pick = $("branch-pick");
+    pick.classList.toggle("hidden", ps.length < 2);
+    pick.setAttribute("aria-label", t("rest.city"));
+    pick.innerHTML = '<span class="label">' + esc(t("rest.city")) + "</span>" +
+      ps.map((p) => pill(cityName(p.city), p.id === rid, 'data-place="' + esc(p.id) + '"', true)).join("");
+    pick.querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => { if (btn.dataset.place !== rid) chooseRestaurant(btn.dataset.place); });
+    });
     $("rest-photo").classList.toggle("hidden", !r.image);
     if (r.image) {
       $("rest-photo").src = r.image;

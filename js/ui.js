@@ -38,9 +38,16 @@ TB.ui = {
   local(v) {
     return v && typeof v === "object" ? v[TB.i18n.lang] || v.en || "" : v || "";
   },
+  // "Name · City", so branches of the same restaurant can be told apart.
   restaurantName(id) {
     const r = TB.availability.restaurant(id);
-    return r ? TB.ui.local(r.name) : id;
+    if (!r) return id;
+    return TB.ui.local(r.name) + (r.city ? " · " + TB.ui.cityName(r.city) : "");
+  },
+  // Cities in config.js are keys like "gyumri", translated in js/i18n.js; others are shown as written.
+  cityName(city) {
+    const key = "city." + city;
+    return TB.i18n.has(key) ? TB.i18n.t(key) : city;
   },
   cuisineName(cuisine) {
     const key = "cuisine." + cuisine;
