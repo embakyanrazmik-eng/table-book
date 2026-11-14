@@ -40,7 +40,7 @@ TB.config = {
   // Restaurants guests can choose from. Names, addresses and phones are made up: replace them.
   // Each restaurant may set its own `hours` and `tables`; without them it uses the ones above.
   // `id` is stored with every booking, so don't change it once bookings exist.
-  // Cuisine is a key translated in js/i18n.js (armenian, grill, fish, european).
+  // Cuisine is a key translated in js/i18n.js (armenian, grill, fish, european, wine, georgian, italian).
   // `image` is a photo in img/ (about 900×600); see img/CREDITS.md for where the current ones come from.
   restaurants: [
     {
@@ -107,6 +107,82 @@ TB.config = {
         { id: "N4", seats: 4, area: "hall" },
         { id: "N5", seats: 4, area: "hall" },
         { id: "N6", seats: 6, area: "terrace" },
+      ],
+    },
+    {
+      id: "areni",
+      name: { hy: "Արենի Գինետուն", ru: "Винный дом Арени", en: "Areni Wine House" },
+      cuisine: "wine",
+      address: { hy: "Երևան, Մաշտոցի պող. 31", ru: "Ереван, пр. Маштоца 31", en: "31 Mashtots Ave, Yerevan" },
+      phone: "+374 10 55 05 05",
+      image: "img/areni.jpg",
+      hours: {
+        0: [["17:00", "23:00"]],
+        1: [],
+        2: [["17:00", "23:00"]],
+        3: [["17:00", "23:00"]],
+        4: [["17:00", "23:00"]],
+        5: [["17:00", "23:30"]],
+        6: [["17:00", "23:30"]],
+      },
+      tables: [
+        { id: "A1", seats: 2, area: "bar" },
+        { id: "A2", seats: 2, area: "bar" },
+        { id: "A3", seats: 2, area: "window" },
+        { id: "A4", seats: 4, area: "hall" },
+        { id: "A5", seats: 4, area: "hall" },
+        { id: "A6", seats: 8, area: "private" },
+      ],
+    },
+    {
+      id: "kovkas",
+      name: { hy: "Կովկաս", ru: "Ковкас", en: "Kovkas" },
+      cuisine: "georgian",
+      address: { hy: "Երևան, Պուշկինի փ. 12", ru: "Ереван, ул. Пушкина 12", en: "12 Pushkin St, Yerevan" },
+      phone: "+374 10 55 06 06",
+      image: "img/kovkas.jpg",
+    },
+    {
+      id: "manana",
+      name: { hy: "Մանանա Պիցցերիա", ru: "Пиццерия Манана", en: "Manana Pizzeria" },
+      cuisine: "italian",
+      address: { hy: "Երևան, Տերյան փ. 40", ru: "Ереван, ул. Теряна 40", en: "40 Teryan St, Yerevan" },
+      phone: "+374 10 55 07 07",
+      image: "img/manana.jpg",
+      hours: {
+        0: [["11:00", "22:00"]],
+        1: [["11:00", "22:00"]],
+        2: [["11:00", "22:00"]],
+        3: [["11:00", "22:00"]],
+        4: [["11:00", "22:00"]],
+        5: [["11:00", "23:00"]],
+        6: [["11:00", "23:00"]],
+      },
+      tables: [
+        { id: "M1", seats: 2, area: "window" },
+        { id: "M2", seats: 2, area: "window" },
+        { id: "M3", seats: 4, area: "hall" },
+        { id: "M4", seats: 4, area: "hall" },
+        { id: "M5", seats: 4, area: "hall" },
+        { id: "M6", seats: 6, area: "hall" },
+        { id: "M7", seats: 6, area: "terrace" },
+      ],
+    },
+    {
+      id: "kaskad",
+      name: { hy: "Կասկադ Թերաս", ru: "Каскад Терас", en: "Kaskad Terrace" },
+      cuisine: "armenian",
+      address: { hy: "Երևան, Թամանյան փ. 3", ru: "Ереван, ул. Таманяна 3", en: "3 Tamanyan St, Yerevan" },
+      phone: "+374 10 55 08 08",
+      image: "img/kaskad.jpg",
+      tables: [
+        { id: "K1", seats: 2, area: "terrace" },
+        { id: "K2", seats: 2, area: "terrace" },
+        { id: "K3", seats: 4, area: "terrace" },
+        { id: "K4", seats: 4, area: "terrace" },
+        { id: "K5", seats: 4, area: "hall" },
+        { id: "K6", seats: 6, area: "hall" },
+        { id: "K7", seats: 10, area: "private" },
       ],
     },
   ],

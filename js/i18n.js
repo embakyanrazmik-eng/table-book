@@ -165,6 +165,9 @@ TB.i18n = (function () {
       "cuisine.grill": "Գրիլ և խորոված",
       "cuisine.fish": "Ձկնային ռեստորան",
       "cuisine.european": "Եվրոպական խոհանոց, սրճարան",
+      "cuisine.wine": "Գինետուն և նախուտեստներ",
+      "cuisine.georgian": "Վրացական խոհանոց",
+      "cuisine.italian": "Իտալական խոհանոց, պիցցա",
     },
 
     ru: {
@@ -315,6 +318,9 @@ TB.i18n = (function () {
       "cuisine.grill": "Гриль и хоровац",
       "cuisine.fish": "Рыбный ресторан",
       "cuisine.european": "Европейская кухня, кафе",
+      "cuisine.wine": "Винный бар и закуски",
+      "cuisine.georgian": "Грузинская кухня",
+      "cuisine.italian": "Итальянская кухня, пицца",
     },
 
     en: {
@@ -465,6 +471,9 @@ TB.i18n = (function () {
       "cuisine.grill": "Grill and khorovats",
       "cuisine.fish": "Fish restaurant",
       "cuisine.european": "European cuisine, café",
+      "cuisine.wine": "Wine bar and small plates",
+      "cuisine.georgian": "Georgian cuisine",
+      "cuisine.italian": "Italian cuisine, pizza",
     },
   };
 
