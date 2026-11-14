@@ -310,6 +310,24 @@ route("GET", "/api/staff/bookings", (ctx) => {
     .all(restaurantId(ctx.query.get("restaurant")), anyDate(ctx.query.get("date"))).map(bookingOut);
 });
 
+// Totals for one day at every venue, for the admin menu: {venueId: {bookings, guests, waiting}}.
+// Cancelled bookings and closed waitlist entries are left out; venues with nothing are absent.
+route("GET", "/api/staff/summary", (ctx) => {
+  requireStaff(ctx);
+  const day = anyDate(ctx.query.get("date"));
+  const out = {};
+  const at = (id) => out[id] || (out[id] = { bookings: 0, guests: 0, waiting: 0 });
+  for (const r of db.prepare(`SELECT restaurant_id AS id, COUNT(*) AS n, SUM(party_size) AS guests FROM bookings
+                              WHERE day = ? AND status <> 'cancelled' GROUP BY restaurant_id`).all(day)) {
+    Object.assign(at(r.id), { bookings: r.n, guests: r.guests });
+  }
+  for (const w of db.prepare(`SELECT restaurant_id AS id, COUNT(*) AS n FROM waitlist
+                              WHERE day = ? AND status IN ('waiting', 'contacted') GROUP BY restaurant_id`).all(day)) {
+    at(w.id).waiting = w.n;
+  }
+  return out;
+});
+
 route("POST", "/api/staff/bookings/:ref/status", (ctx) => {
   requireStaff(ctx);
   const status = ctx.body.status;

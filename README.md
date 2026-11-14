@@ -24,6 +24,7 @@ A restaurant table booking web app: plain HTML, CSS and JavaScript pages plus a 
 - See and cancel all bookings made with their email; set or change a password
 
 **Staff** (`admin.html`, signed-in staff only)
+- Menu on the left listing every restaurant and city, grouped by restaurant or by city, with the day's bookings, guests and waitlist for each; clicking one opens it on the right
 - Restaurant and branch picker (remembered on the device), then a day view with booking count and covers
 - Floor timeline showing which table is held when
 - Mark guests as seated, or cancel bookings

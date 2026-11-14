@@ -24,7 +24,7 @@
     </div>
   </header>
 
-  <main class="wrap">
+  <main class="wrap wide">
     <!-- Admin-only sign-in, separate from the guest sign-in page (login.html). -->
     <section class="card narrow hidden" id="admin-login">
       <h2 data-i18n="admin.loginTitle">Ադմին վահանակի մուտք</h2>
@@ -41,7 +41,20 @@
       <p id="admin-login-msg"></p>
     </section>
 
-    <div id="dashboard" class="hidden">
+    <div id="dashboard" class="admin-layout hidden">
+      <!-- Left: every restaurant and city with the day's totals; picking one opens it on the right. -->
+      <aside class="card admin-menu" id="admin-menu">
+        <h2 data-i18n="menu.title">Ռեստորաններ և քաղաքներ</h2>
+        <p class="muted small menu-date" id="menu-date"></p>
+        <div class="menu-total" id="menu-total"></div>
+        <div class="menu-tabs" role="group" data-i18n-aria="menu.view">
+          <button type="button" class="pill small" id="menu-by-rest" aria-pressed="true" data-i18n="menu.byRestaurant">Ըստ ռեստորանի</button>
+          <button type="button" class="pill small" id="menu-by-city" aria-pressed="false" data-i18n="menu.byCity">Ըստ քաղաքի</button>
+        </div>
+        <nav class="menu-list" id="menu-list"></nav>
+      </aside>
+
+      <div class="admin-main">
       <section class="card">
         <div class="row between">
           <div class="row">
@@ -93,6 +106,7 @@
         </div>
         <p class="muted" id="wl-empty" data-i18n="wl.empty">Այս օրվա համար սպասողներ չկան։</p>
       </section>
+      </div>
     </div>
   </main>
 

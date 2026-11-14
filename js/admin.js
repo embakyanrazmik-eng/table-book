@@ -1,7 +1,8 @@
 // Admin panel (staff only): day view of bookings, floor timeline, seat/cancel actions.
 (function () {
-  const { $, esc, formatDate, statusLabel, areaName, restaurantName } = TB.ui;
+  const { $, esc, formatDate, statusLabel, areaName, restaurantName, local, cityName } = TB.ui;
   const REST_KEY = "tablebook.staffRestaurant";
+  const MENU_KEY = "tablebook.staffMenu";
   const { t } = TB.i18n;
   const av = TB.availability;
   const cfg = TB.config;
@@ -108,18 +109,128 @@
     }
     if (saved && av.restaurant(saved)) select.value = saved;
     drawRestaurantNames();
-    select.addEventListener("change", () => {
+    select.addEventListener("change", () => chooseVenue(restId()));
+  }
+
+  // Opens a restaurant or branch on the right, from the list or the menu, and remembers it.
+  function chooseVenue(id) {
+    $("admin-rest").value = id;
+    try {
+      localStorage.setItem(REST_KEY, id);
+    } catch (e) {
+      // Not remembered, but the page still switches.
+    }
+    render();
+  }
+
+  // ----- Menu on the left: every restaurant and city with the day's totals -----
+
+  // "rest" groups cities under each restaurant; "city" groups restaurants under each city.
+  let menuMode = "rest";
+  // The day's totals by venue id, from the last render.
+  let lastSummary = {};
+  let summaryDate = null;
+  // Groups opened or closed by hand, by key. Others are open only while they hold the venue on the right.
+  const groupOpen = {};
+  const NONE = { bookings: 0, guests: 0, waiting: 0 };
+
+  function setUpMenu() {
+    try {
+      if (localStorage.getItem(MENU_KEY) === "city") menuMode = "city";
+    } catch (e) {
+      // Not remembered; grouped by restaurant.
+    }
+    const pick = (mode) => {
+      menuMode = mode;
       try {
-        localStorage.setItem(REST_KEY, restId());
+        localStorage.setItem(MENU_KEY, mode);
       } catch (e) {
-        // Not remembered, but the page still switches.
+        // Not remembered, but the menu still switches.
       }
-      render();
+      drawMenu();
+    };
+    $("menu-by-rest").addEventListener("click", () => pick("rest"));
+    $("menu-by-city").addEventListener("click", () => pick("city"));
+  }
+
+  function total(ids) {
+    const s = { ...NONE };
+    for (const id of ids) {
+      const x = lastSummary[id];
+      if (x) { s.bookings += x.bookings; s.guests += x.guests; s.waiting += x.waiting; }
+    }
+    return s;
+  }
+
+  function stat(n, key) {
+    return "<span><strong>" + n + "</strong> " + esc(t(key, { n })) + "</span>";
+  }
+
+  // Booking count, plus waitlist count when anyone is waiting. The tooltip spells both out.
+  function counts(x) {
+    const tip = x.bookings + " " + t("stats.bookings", { n: x.bookings }) + " · " + x.guests + " " + t("stats.guests", { n: x.guests });
+    return '<span class="menu-count' + (x.bookings ? "" : " zero") + '" title="' + esc(tip) + '">' + x.bookings + "</span>" +
+      (x.waiting ? '<span class="menu-count wait" title="' + esc(x.waiting + " " + t("stats.waiting", { n: x.waiting })) + '">' + x.waiting + "</span>" : "");
+  }
+
+  function menuGroups() {
+    if (menuMode === "city") {
+      return av.cities().map((city) => ({
+        key: "city:" + city,
+        title: cityName(city),
+        items: cfg.restaurants
+          .flatMap((r) => av.branches(r.id).filter((p) => p.city === city))
+          .map((p) => ({ id: p.id, label: local(p.name) })),
+      }));
+    }
+    return cfg.restaurants.map((r) => ({
+      key: "rest:" + r.id,
+      title: local(r.name),
+      items: av.branches(r.id).map((p) => ({ id: p.id, label: cityName(p.city) })),
+    }));
+  }
+
+  function drawMenu() {
+    const date = $("admin-date").value;
+    const current = restId();
+    $("menu-by-rest").setAttribute("aria-pressed", String(menuMode === "rest"));
+    $("menu-by-city").setAttribute("aria-pressed", String(menuMode === "city"));
+    $("menu-date").textContent = date ? formatDate(date) : "";
+    const all = total(Object.keys(lastSummary));
+    $("menu-total").innerHTML = stat(all.bookings, "stats.bookings") + stat(all.guests, "stats.guests") + stat(all.waiting, "stats.waiting");
+
+    const list = $("menu-list");
+    list.innerHTML = menuGroups().map((g) => {
+      const sum = total(g.items.map((i) => i.id));
+      const open = g.key in groupOpen ? groupOpen[g.key] : g.items.some((i) => i.id === current);
+      return '<details class="menu-group" data-key="' + esc(g.key) + '"' + (open ? " open" : "") + ">" +
+        '<summary><span class="menu-name">' + esc(g.title) + "</span>" +
+          '<span class="menu-sub">' + sum.guests + " " + esc(t("stats.guests", { n: sum.guests })) + "</span>" + counts(sum) +
+        "</summary>" +
+        '<ul class="menu-items">' + g.items.map((i) =>
+          '<li><button type="button" class="menu-item" data-place="' + esc(i.id) + '" aria-current="' + (i.id === current) + '">' +
+            '<span class="menu-name">' + esc(i.label) + "</span>" + counts(lastSummary[i.id] || NONE) +
+          "</button></li>"
+        ).join("") + "</ul>" +
+        "</details>";
+    }).join("");
+
+    // Only a click counts as opening or closing by hand; the open attribute set above does not.
+    list.querySelectorAll("details > summary").forEach((s) => {
+      s.addEventListener("click", () => { groupOpen[s.parentElement.dataset.key] = !s.parentElement.open; });
+    });
+    list.querySelectorAll("button[data-place]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        chooseVenue(btn.dataset.place);
+        // On a phone the menu sits above the day view: bring the day view into sight.
+        if (window.matchMedia("(max-width: 959px)").matches) $("admin-rest").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     });
   }
 
   function open() {
     setUpRestaurants();
+    setUpMenu();
     $("admin-signout").classList.remove("hidden");
     $("dashboard").classList.remove("hidden");
     $("admin-date").value = av.isoDate(new Date());
@@ -147,9 +258,16 @@
     const date = $("admin-date").value;
     const rid = restId();
     if (!date || !rid) return;
-    let all, waitlist;
+    // Moves the highlight at once; another day's totals are cleared until the new ones arrive.
+    if (summaryDate !== date) lastSummary = {};
+    drawMenu();
+    let all, waitlist, summary;
     try {
-      [all, waitlist] = await Promise.all([TB.store.listForDate(rid, date), TB.store.waitlistForDate(rid, date)]);
+      [all, waitlist, summary] = await Promise.all([
+        TB.store.listForDate(rid, date),
+        TB.store.waitlistForDate(rid, date),
+        TB.store.summary(date),
+      ]);
     } catch (err) {
       // Signed out elsewhere or the session ran out: back to the admin sign-in form.
       if (err.status === 401 || err.status === 403) {
@@ -161,11 +279,13 @@
       return;
     }
     if (id !== renderId) return;
+    lastSummary = summary;
+    summaryDate = date;
+    drawMenu();
     all.sort((a, b) => a.time.localeCompare(b.time));
     const active = all.filter((b) => b.status !== "cancelled");
     const covers = active.reduce((n, b) => n + b.partySize, 0);
     const waiting = waitlist.filter((w) => w.status === "waiting" || w.status === "contacted").length;
-    const stat = (n, key) => "<span><strong>" + n + "</strong> " + esc(t(key, { n })) + "</span>";
 
     $("stats").innerHTML =
       stat(active.length, "stats.bookings") +
