@@ -45,22 +45,36 @@
     <div id="cust-page" class="hidden">
       <div class="hero">
         <h1 data-i18n="cust.title">Հաճախորդներ</h1>
-        <p data-i18n="cust.sub">Բոլոր հյուրերը, ովքեր ամրագրել են կամ գրանցվել սպասման ցուցակում՝ կապ հաստատելու համար։</p>
+        <p data-i18n="cust.sub">Հաճախորդների բազա. կոնտակտներ, նախընտրելի կապի եղանակ, նշումներ և ամրագրումների պատմություն։</p>
       </div>
 
       <section class="card">
-        <div class="row between">
-          <label class="cust-search"><span data-i18n="cust.search">Որոնում</span>
-            <input type="search" id="cust-q" data-i18n-placeholder="cust.searchPh" autocomplete="off">
-          </label>
-          <p class="muted" id="cust-count"></p>
+        <div class="row between cust-toolbar">
+          <div class="row">
+            <label class="cust-search"><span data-i18n="cust.search">Որոնում</span>
+              <input type="search" id="cust-q" data-i18n-placeholder="cust.searchPh" autocomplete="off">
+            </label>
+            <label><span data-i18n="cust.sort">Դասավորել</span>
+              <select id="cust-sort">
+                <option value="recent" data-i18n="cust.sortRecent">Վերջին ակտիվությամբ</option>
+                <option value="name" data-i18n="cust.sortName">Ըստ անվան</option>
+                <option value="visits" data-i18n="cust.sortVisits">Ամրագրումների քանակով</option>
+                <option value="contacted" data-i18n="cust.sortContacted">Վաղուց կապ չունեցողներ</option>
+              </select>
+            </label>
+          </div>
+          <div class="row">
+            <p class="muted" id="cust-count"></p>
+            <button type="button" class="btn" id="cust-add" data-i18n="cust.add">+ Նոր հաճախորդ</button>
+          </div>
         </div>
         <div class="table-scroll">
-          <table class="list">
+          <table class="list cust-table">
             <thead>
               <tr>
-                <th data-i18n="f.name">Անուն</th><th data-i18n="f.phone">Հեռախոս</th><th data-i18n="f.email">Էլ. փոստ</th>
-                <th data-i18n="cust.visits">Ամրագրումներ</th><th data-i18n="cust.last">Վերջին այց</th><th data-i18n="cust.places">Ռեստորաններ</th>
+                <th data-i18n="f.name">Անուն</th><th data-i18n="th.contact">Կոնտակտ</th><th data-i18n="cust.pref">Կապի եղանակ</th>
+                <th data-i18n="cust.visits">Ամրագրումներ</th><th data-i18n="cust.last">Վերջին այց</th>
+                <th data-i18n="cust.lastContacted">Վերջին կապ</th><th></th>
               </tr>
             </thead>
             <tbody id="cust-rows"></tbody>
@@ -70,6 +84,68 @@
       </section>
     </div>
   </main>
+
+  <!-- One customer's card: every detail, quick contact links, booking history. -->
+  <dialog class="cust-dialog" id="cust-dialog" aria-labelledby="cust-dialog-title">
+    <form id="cust-form" method="dialog">
+      <div class="cust-dialog-head">
+        <h2 id="cust-dialog-title"></h2>
+        <button type="button" class="cust-x" id="cust-close" data-i18n-aria="menu.close">&times;</button>
+      </div>
+
+      <div class="cust-contact-bar hidden" id="cust-contact-bar"></div>
+
+      <div class="grid">
+        <label class="full"><span data-i18n="f.name">Անուն</span>
+          <input type="text" id="c-name" required maxlength="80">
+        </label>
+        <label><span data-i18n="f.phone">Հեռախոս</span>
+          <input type="tel" id="c-phone" maxlength="20" placeholder="+374 ...">
+        </label>
+        <label><span data-i18n="f.email">Էլ. փոստ</span>
+          <input type="email" id="c-email" maxlength="200">
+        </label>
+        <label><span data-i18n="cust.pref">Կապի եղանակ</span>
+          <select id="c-pref"></select>
+        </label>
+        <label><span data-i18n="cust.lang">Լեզու</span>
+          <select id="c-lang">
+            <option value="hy">Հայերեն</option>
+            <option value="ru">Русский</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label><span data-i18n="cust.birthday">Ծննդյան օր</span>
+          <input type="date" id="c-birthday">
+        </label>
+        <label class="full"><span data-i18n="f.notes">Նշումներ</span>
+          <textarea id="c-notes" rows="3" maxlength="1000" data-i18n-placeholder="cust.notesPh"></textarea>
+        </label>
+      </div>
+      <p class="error" id="cust-form-msg"></p>
+
+      <div class="cust-contacted hidden" id="cust-contacted-row">
+        <span class="muted" id="cust-contacted-text"></span>
+        <button type="button" class="btn ghost small" id="cust-contacted-btn" data-i18n="cust.markContacted">✓ Նշել՝ կապ հաստատվեց</button>
+      </div>
+
+      <div class="hidden" id="cust-history-box">
+        <h3 class="step-title" data-i18n="cust.history">Ամրագրումների պատմություն</h3>
+        <div class="table-scroll">
+          <table class="list">
+            <tbody id="cust-history"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="cust-dialog-foot">
+        <button type="button" class="btn danger" id="cust-delete" data-i18n="cust.delete">Ջնջել</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" id="cust-cancel" data-i18n="cust.cancel">Չեղարկել</button>
+        <button type="submit" class="btn" id="cust-save" data-i18n="cust.save">Պահպանել</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="js/config.js"></script>
   <script src="js/i18n.js"></script>

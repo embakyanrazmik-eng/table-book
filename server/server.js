@@ -12,6 +12,7 @@ const { ROOT, config: cfg, availability: av } = require("./shared");
 const { db, transaction, file: dbFile } = require("./db");
 const auth = require("./auth");
 const mail = require("./mail");
+const customers = require("./customers");
 
 const PORT = Number(process.env.PORT || 3000);
 const TRUST_PROXY = process.env.TRUST_PROXY === "1";
@@ -176,6 +177,15 @@ route("GET", "/api/me", (ctx) => ({
 
 route("GET", "/api/taken", (ctx) => held(restaurantId(ctx.query.get("restaurant")), anyDate(ctx.query.get("date"))));
 
+// Adds the guest to the customer database. A failure here must never stop a booking.
+function rememberCustomer(g) {
+  try {
+    customers.remember(g);
+  } catch (err) {
+    console.error("saving customer failed:", err.message);
+  }
+}
+
 route("POST", "/api/bookings", (ctx) => {
   limit(ctx, "book", 30, 60);
   const b = ctx.body;
@@ -202,6 +212,7 @@ route("POST", "/api/bookings", (ctx) => {
       .run(ref, rid, day, slot.time, partySize, table.id, fields.name, fields.phone, fields.email, fields.notes, fields.lang);
     return bookingOut(db.prepare("SELECT * FROM bookings WHERE ref = ?").get(ref));
   });
+  rememberCustomer(booking);
   // A broken email setup must never stop the booking itself.
   mail.bookingEmail(booking, "confirmation").catch((err) => console.error("confirmation email failed:", err.message));
   return { ...booking, emailed: mail.enabled };
@@ -235,6 +246,7 @@ route("POST", "/api/waitlist", (ctx) => {
   const r = db.prepare(`INSERT INTO waitlist (restaurant_id, day, start_time, party_size, name, phone, email, notes)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(rid, day, time, int(w.partySize, 1, cfg.maxPartySize), text(w.name, 80, 1), phone(w.phone), optionalEmail(w.email), text(w.notes, 300));
+  rememberCustomer({ name: w.name.trim(), phone: w.phone.trim(), email: optionalEmail(w.email), lang: lang(w.lang) });
   return { id: Number(r.lastInsertRowid) };
 });
 
@@ -351,31 +363,58 @@ route("POST", "/api/staff/waitlist/:id/status", (ctx) => {
   return { ok: true };
 });
 
-// Everyone who has booked or joined a waitlist, one row per person, for staff to get in touch.
-// People are matched by email (case-insensitive), or by phone when a waitlist entry has no email.
-// Name and phone are taken from the person's most recent entry.
+// ----- Customers (staff only): the guest database, to get in touch -----
+
+function customerFields(b) {
+  const f = {
+    name: text(b.name, 80, 1),
+    phone: typeof b.phone === "string" && b.phone.trim() ? phone(b.phone) : "",
+    email: optionalEmail(b.email),
+    contactPref: customers.CONTACT_PREFS.includes(b.contactPref) ? b.contactPref : "",
+    lang: lang(b.lang),
+    birthday: b.birthday ? anyDate(b.birthday) : "",
+    notes: text(b.notes, 1000),
+  };
+  if (!f.phone && !f.email) throw bad("contact");
+  return f;
+}
+
+function customerId(v) {
+  return int(v, 1, Number.MAX_SAFE_INTEGER);
+}
+
 route("GET", "/api/staff/customers", (ctx) => {
   requireStaff(ctx);
-  const rows = [
-    ...db.prepare(`SELECT 'booking' AS kind, restaurant_id, day, name, phone, email, status, created_at FROM bookings`).all(),
-    ...db.prepare(`SELECT 'waitlist' AS kind, restaurant_id, day, name, phone, email, status, created_at FROM waitlist`).all(),
-  ].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
-  const byKey = new Map();
-  for (const r of rows) {
-    const key = r.email ? "e:" + r.email.toLowerCase() : "p:" + r.phone.replace(/[^0-9+]/g, "");
-    let c = byKey.get(key);
-    if (!c) {
-      c = { name: r.name, phone: r.phone, email: r.email, bookings: 0, cancelled: 0, waitlist: 0, lastDate: r.day, restaurants: [] };
-      byKey.set(key, c);
-    }
-    if (!c.email && r.email) c.email = r.email;
-    if (r.kind === "waitlist") c.waitlist++;
-    else if (r.status === "cancelled") c.cancelled++;
-    else c.bookings++;
-    if (r.day > c.lastDate) c.lastDate = r.day;
-    if (!c.restaurants.includes(r.restaurant_id)) c.restaurants.push(r.restaurant_id);
-  }
-  return [...byKey.values()].sort((a, b) => (a.lastDate < b.lastDate ? 1 : a.lastDate > b.lastDate ? -1 : a.name.localeCompare(b.name)));
+  return customers.list();
+});
+
+route("POST", "/api/staff/customers", (ctx) => {
+  requireStaff(ctx);
+  const f = customerFields(ctx.body);
+  if (customers.emailTaken(f.email)) throw new HttpError(409, "customer_exists");
+  return customers.get(customers.create(f));
+});
+
+route("POST", "/api/staff/customers/:id", (ctx) => {
+  requireStaff(ctx);
+  const id = customerId(ctx.params.id);
+  const f = customerFields(ctx.body);
+  if (customers.emailTaken(f.email, id)) throw new HttpError(409, "customer_exists");
+  if (!customers.update(id, f)) throw new HttpError(404, "not_found");
+  return customers.get(id);
+});
+
+route("POST", "/api/staff/customers/:id/contacted", (ctx) => {
+  requireStaff(ctx);
+  const id = customerId(ctx.params.id);
+  if (!customers.markContacted(id)) throw new HttpError(404, "not_found");
+  return customers.get(id);
+});
+
+route("POST", "/api/staff/customers/:id/delete", (ctx) => {
+  requireStaff(ctx);
+  if (!customers.remove(customerId(ctx.params.id))) throw new HttpError(404, "not_found");
+  return { ok: true };
 });
 
 // ---------- HTTP plumbing ----------

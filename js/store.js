@@ -118,9 +118,20 @@ TB.store = (function () {
     async waitlistForDate(restaurantId, date) {
       return api("staff/waitlist" + q(restaurantId, date));
     },
-    // Staff only: one row per guest, {name, phone, email, bookings, cancelled, waitlist, lastDate, restaurants}.
+    // Staff only: the customer database. Each record: {id, name, phone, email, contactPref, lang, birthday,
+    // notes, lastContacted, createdAt, bookings, cancelled, waitlist, lastDate, restaurants, history}.
     async customers() {
       return api("staff/customers");
+    },
+    // Creates a record, or updates it when id is given. Returns the saved record.
+    async saveCustomer(id, fields) {
+      return api("staff/customers" + (id ? "/" + id : ""), fields);
+    },
+    async markContacted(id) {
+      return api("staff/customers/" + id + "/contacted", {});
+    },
+    async deleteCustomer(id) {
+      await api("staff/customers/" + id + "/delete", {});
     },
     async setWaitlistStatus(id, status) {
       await api("staff/waitlist/" + id + "/status", { status });
