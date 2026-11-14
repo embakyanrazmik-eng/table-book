@@ -118,6 +118,10 @@ TB.store = (function () {
     async waitlistForDate(restaurantId, date) {
       return api("staff/waitlist" + q(restaurantId, date));
     },
+    // Staff only: one row per guest, {name, phone, email, bookings, cancelled, waitlist, lastDate, restaurants}.
+    async customers() {
+      return api("staff/customers");
+    },
     async setWaitlistStatus(id, status) {
       await api("staff/waitlist/" + id + "/status", { status });
     },

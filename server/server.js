@@ -351,6 +351,33 @@ route("POST", "/api/staff/waitlist/:id/status", (ctx) => {
   return { ok: true };
 });
 
+// Everyone who has booked or joined a waitlist, one row per person, for staff to get in touch.
+// People are matched by email (case-insensitive), or by phone when a waitlist entry has no email.
+// Name and phone are taken from the person's most recent entry.
+route("GET", "/api/staff/customers", (ctx) => {
+  requireStaff(ctx);
+  const rows = [
+    ...db.prepare(`SELECT 'booking' AS kind, restaurant_id, day, name, phone, email, status, created_at FROM bookings`).all(),
+    ...db.prepare(`SELECT 'waitlist' AS kind, restaurant_id, day, name, phone, email, status, created_at FROM waitlist`).all(),
+  ].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  const byKey = new Map();
+  for (const r of rows) {
+    const key = r.email ? "e:" + r.email.toLowerCase() : "p:" + r.phone.replace(/[^0-9+]/g, "");
+    let c = byKey.get(key);
+    if (!c) {
+      c = { name: r.name, phone: r.phone, email: r.email, bookings: 0, cancelled: 0, waitlist: 0, lastDate: r.day, restaurants: [] };
+      byKey.set(key, c);
+    }
+    if (!c.email && r.email) c.email = r.email;
+    if (r.kind === "waitlist") c.waitlist++;
+    else if (r.status === "cancelled") c.cancelled++;
+    else c.bookings++;
+    if (r.day > c.lastDate) c.lastDate = r.day;
+    if (!c.restaurants.includes(r.restaurant_id)) c.restaurants.push(r.restaurant_id);
+  }
+  return [...byKey.values()].sort((a, b) => (a.lastDate < b.lastDate ? 1 : a.lastDate > b.lastDate ? -1 : a.name.localeCompare(b.name)));
+});
+
 // ---------- HTTP plumbing ----------
 
 function readBody(req) {

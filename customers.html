@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="hy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Հաճախորդներ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;700&family=Noto+Sans:wght@400;600;700&family=Noto+Serif+Armenian:wght@600;700&family=Noto+Serif:wght@600;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
+      <nav>
+        <a href="index.html" data-i18n="nav.home">Գլխավոր</a>
+        <a href="login.html" id="auth-link" data-i18n="nav.signInUp">Մուտք / Գրանցում</a>
+        <a href="find.html" data-i18n="nav.find">Գտնել ամրագրումը</a>
+        <a href="admin.html" id="admin-link" data-i18n="nav.staff">Ադմին վահանակ</a>
+        <button type="button" class="nav-btn hidden" id="auth-signout" data-i18n="btn.signOut">Ելք</button>
+        <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / Լեզու / Язык"></div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap wide">
+    <!-- Guests' names and contacts: shown only to a signed-in admin. -->
+    <section class="card narrow hidden" id="cust-locked">
+      <h2 data-i18n="cust.title">Հաճախորդներ</h2>
+      <p class="muted" data-i18n="cust.locked">Այս էջը միայն ադմինների համար է։ Մուտք գործեք ադմին վահանակից։</p>
+      <a class="btn" href="admin.html" data-i18n="cust.toAdmin">Անցնել ադմին վահանակ</a>
+    </section>
+
+    <div id="cust-page" class="hidden">
+      <div class="hero">
+        <p class="muted small"><a href="admin.html" class="back-link" data-i18n="cust.back">← Ադմին վահանակ</a></p>
+        <h1 data-i18n="cust.title">Հաճախորդներ</h1>
+        <p data-i18n="cust.sub">Բոլոր հյուրերը, ովքեր ամրագրել են կամ գրանցվել սպասման ցուցակում՝ կապ հաստատելու համար։</p>
+      </div>
+
+      <section class="card">
+        <div class="row between">
+          <label class="cust-search"><span data-i18n="cust.search">Որոնում</span>
+            <input type="search" id="cust-q" data-i18n-placeholder="cust.searchPh" autocomplete="off">
+          </label>
+          <p class="muted" id="cust-count"></p>
+        </div>
+        <div class="table-scroll">
+          <table class="list">
+            <thead>
+              <tr>
+                <th data-i18n="f.name">Անուն</th><th data-i18n="f.phone">Հեռախոս</th><th data-i18n="f.email">Էլ. փոստ</th>
+                <th data-i18n="cust.visits">Ամրագրումներ</th><th data-i18n="cust.last">Վերջին այց</th><th data-i18n="cust.places">Ռեստորաններ</th>
+              </tr>
+            </thead>
+            <tbody id="cust-rows"></tbody>
+          </table>
+        </div>
+        <p class="muted hidden" id="cust-empty"></p>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/availability.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/customers.js"></script>
+</body>
+</html>

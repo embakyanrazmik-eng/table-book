@@ -483,3 +483,10 @@ table.list tr.cancelled td:nth-child(3) { text-decoration: line-through; }
   .card { padding: 20px; }
   .card.narrow { margin: 32px auto; padding: 22px; }
 }
+
+/* ---------- Customers page ---------- */
+
+.cust-search { flex: 1; max-width: 420px; }
+.nowrap { white-space: nowrap; }
+.back-link { color: var(--muted); text-decoration: none; }
+.back-link:hover { color: var(--accent); }
