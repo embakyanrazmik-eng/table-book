@@ -255,7 +255,7 @@
       btn.addEventListener("click", () => {
         chooseVenue(btn.dataset.place);
         // On a phone the menu sits above the day view: bring the day view into sight.
-        if (signedIn && window.matchMedia("(max-width: 959px)").matches) $("admin-rest").scrollIntoView({ behavior: "smooth", block: "start" });
+        if (signedIn && window.matchMedia("(max-width: 639px)").matches) $("admin-rest").scrollIntoView({ behavior: "smooth", block: "start" });
       });
     });
   }
