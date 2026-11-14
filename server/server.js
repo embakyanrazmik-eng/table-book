@@ -312,8 +312,9 @@ route("GET", "/api/staff/bookings", (ctx) => {
 
 // Totals for one day at every venue, for the admin menu: {venueId: {bookings, guests, waiting}}.
 // Cancelled bookings and closed waitlist entries are left out; venues with nothing are absent.
-route("GET", "/api/staff/summary", (ctx) => {
-  requireStaff(ctx);
+// Open to everyone, signed in or not: it gives counts only, never names or contacts.
+route("GET", "/api/summary", (ctx) => {
+  limit(ctx, "summary", 120, 10);
   const day = anyDate(ctx.query.get("date"));
   const out = {};
   const at = (id) => out[id] || (out[id] = { bookings: 0, guests: 0, waiting: 0 });

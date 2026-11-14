@@ -55,9 +55,9 @@ TB.store = (function () {
     async listForDate(restaurantId, date) {
       return api("staff/bookings" + q(restaurantId, date));
     },
-    // {venueId: {bookings, guests, waiting}} for one day at every restaurant and branch.
+    // {venueId: {bookings, guests, waiting}} for one day at every restaurant and branch. No sign-in needed.
     async summary(date) {
-      return api("staff/summary?date=" + encodeURIComponent(date));
+      return api("summary?date=" + encodeURIComponent(date));
     },
     async setStatus(ref, status) {
       await api("staff/bookings/" + encodeURIComponent(ref) + "/status", { status });

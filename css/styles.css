@@ -273,6 +273,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .wrap.wide { max-width: 1440px; }
 .admin-layout { display: grid; grid-template-columns: 1fr; gap: 0 24px; align-items: start; }
 .admin-main { min-width: 0; }
+.admin-main > .card.narrow { margin-top: 22px; }
 @media (min-width: 960px) {
   .admin-layout { grid-template-columns: 300px minmax(0, 1fr); }
   .admin-menu { position: sticky; top: 84px; max-height: calc(100vh - 106px); overflow-y: auto; }

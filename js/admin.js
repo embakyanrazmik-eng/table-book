@@ -20,7 +20,8 @@
       document.title = t("admin.title");
       drawRestaurantNames();
       if (loginMsg) $("admin-login-msg").textContent = t(loginMsg);
-      if (!$("dashboard").classList.contains("hidden")) render();
+      if (signedIn) render();
+      else drawMenu();
     });
     // Signing out reloads the page, which brings back the sign-in form.
     $("admin-signout").addEventListener("click", async () => {
@@ -32,16 +33,45 @@
       location.reload();
     });
     $("admin-login-form").addEventListener("submit", signIn);
+    // The menu on the left works for everyone; the day view on the right needs an admin sign-in.
+    $("admin-date").value = av.isoDate(new Date());
+    setUpRestaurants();
+    setUpMenu();
+    // Re-read the database now and then, so bookings from other devices show up.
+    setInterval(() => {
+      if (document.hidden) return;
+      if (signedIn) render();
+      else refreshMenu();
+    }, REFRESH_MS);
     // The admin panel has its own sign-in, separate from the guests' page (login.html).
     if ((await TB.auth.role()) === "staff") open();
     else showLogin();
   }
+
+  // True once an admin is signed in and the day view on the right is open.
+  let signedIn = false;
 
   function showLogin() {
     $("dashboard").classList.add("hidden");
     $("admin-signout").classList.add("hidden");
     $("admin-login").classList.remove("hidden");
     $("admin-email").focus();
+    refreshMenu();
+  }
+
+  // Reads the day's totals for the menu only, without the signed-in day view.
+  async function refreshMenu() {
+    const date = $("admin-date").value;
+    if (!date) return;
+    try {
+      const summary = await TB.store.summary(date);
+      if (signedIn) return;
+      lastSummary = summary;
+      summaryDate = date;
+    } catch (err) {
+      console.error(err);
+    }
+    drawMenu();
   }
 
   function setLoginMsg(key) {
@@ -120,7 +150,9 @@
     } catch (e) {
       // Not remembered, but the page still switches.
     }
-    render();
+    // Signed out, the pick is only highlighted; it opens on the right after signing in.
+    if (signedIn) render();
+    else drawMenu();
   }
 
   // ----- Menu on the left: every restaurant and city with the day's totals -----
@@ -223,23 +255,19 @@
       btn.addEventListener("click", () => {
         chooseVenue(btn.dataset.place);
         // On a phone the menu sits above the day view: bring the day view into sight.
-        if (window.matchMedia("(max-width: 959px)").matches) $("admin-rest").scrollIntoView({ behavior: "smooth", block: "start" });
+        if (signedIn && window.matchMedia("(max-width: 959px)").matches) $("admin-rest").scrollIntoView({ behavior: "smooth", block: "start" });
       });
     });
   }
 
   function open() {
-    setUpRestaurants();
-    setUpMenu();
+    signedIn = true;
     $("admin-signout").classList.remove("hidden");
     $("dashboard").classList.remove("hidden");
-    $("admin-date").value = av.isoDate(new Date());
     $("admin-date").addEventListener("change", render);
     $("prev-day").addEventListener("click", () => shift(-1));
     $("next-day").addEventListener("click", () => shift(1));
     $("today").addEventListener("click", () => { $("admin-date").value = av.isoDate(new Date()); render(); });
-    // Re-read the database now and then, so bookings from other devices show up.
-    setInterval(() => { if (!document.hidden) render(); }, REFRESH_MS);
     render();
   }
 

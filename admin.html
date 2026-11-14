@@ -25,24 +25,9 @@
   </header>
 
   <main class="wrap wide">
-    <!-- Admin-only sign-in, separate from the guest sign-in page (login.html). -->
-    <section class="card narrow hidden" id="admin-login">
-      <h2 data-i18n="admin.loginTitle">Ադմին վահանակի մուտք</h2>
-      <p class="muted" data-i18n="admin.loginIntro">Միայն ադմինների համար։ Մուտք գործեք ադմինի էլ. փոստով և գաղտնաբառով։</p>
-      <form id="admin-login-form" class="login-form">
-        <label><span data-i18n="f.email">Էլ. փոստ</span>
-          <input type="email" id="admin-email" required autocomplete="username">
-        </label>
-        <label><span data-i18n="f.password">Գաղտնաբառ</span>
-          <input type="password" id="admin-password" required autocomplete="current-password">
-        </label>
-        <button type="submit" class="btn" id="admin-login-submit" data-i18n="btn.signIn">Մուտք</button>
-      </form>
-      <p id="admin-login-msg"></p>
-    </section>
-
-    <div id="dashboard" class="admin-layout hidden">
-      <!-- Left: every restaurant and city with the day's totals; picking one opens it on the right. -->
+    <div class="admin-layout">
+      <!-- Left: every restaurant and city with the day's totals, shown signed in or not.
+           Right: the admin sign-in form, or after signing in the day view of the picked venue. -->
       <aside class="card admin-menu" id="admin-menu">
         <h2 data-i18n="menu.title">Ռեստորաններ և քաղաքներ</h2>
         <p class="muted small menu-date" id="menu-date"></p>
@@ -55,6 +40,23 @@
       </aside>
 
       <div class="admin-main">
+      <!-- Admin-only sign-in, separate from the guest sign-in page (login.html). -->
+      <section class="card narrow hidden" id="admin-login">
+        <h2 data-i18n="admin.loginTitle">Ադմին վահանակի մուտք</h2>
+        <p class="muted" data-i18n="admin.loginIntro">Միայն ադմինների համար։ Մուտք գործեք ադմինի էլ. փոստով և գաղտնաբառով։</p>
+        <form id="admin-login-form" class="login-form">
+          <label><span data-i18n="f.email">Էլ. փոստ</span>
+            <input type="email" id="admin-email" required autocomplete="username">
+          </label>
+          <label><span data-i18n="f.password">Գաղտնաբառ</span>
+            <input type="password" id="admin-password" required autocomplete="current-password">
+          </label>
+          <button type="submit" class="btn" id="admin-login-submit" data-i18n="btn.signIn">Մուտք</button>
+        </form>
+        <p id="admin-login-msg"></p>
+      </section>
+
+      <div id="dashboard" class="hidden">
       <section class="card">
         <div class="row between">
           <div class="row">
@@ -106,6 +108,7 @@
         </div>
         <p class="muted" id="wl-empty" data-i18n="wl.empty">Այս օրվա համար սպասողներ չկան։</p>
       </section>
+      </div>
       </div>
     </div>
   </main>
