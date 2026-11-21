@@ -61,27 +61,6 @@ const TEXTS = {
     button_signup: "Подтвердить регистрацию",
     ignore: "Если вы не запрашивали это письмо, просто проигнорируйте его.",
   },
-  en: {
-    subject_confirmation: "Your booking is confirmed",
-    subject_reminder: "Reminder: see you tomorrow",
-    hello: "Hello {name},",
-    intro_confirmation: "Your table is booked. We look forward to seeing you!",
-    intro_reminder: "Just a reminder that we're expecting you tomorrow. If you can't make it, please cancel your booking.",
-    restaurant: "Restaurant:",
-    address: "Address:",
-    date: "Date:",
-    time: "Time:",
-    guests: "Guests:",
-    code: "Booking code:",
-    link: "To view or cancel your booking, visit {url} and use your booking code.",
-    subject_signin: "Your sign-in link",
-    intro_signin: "Click the link to sign in. It works for 1 hour.",
-    button_signin: "Sign in",
-    subject_signup: "Confirm your sign-up",
-    intro_signup: "Click the link to confirm your sign-up. It works for 1 hour.",
-    button_signup: "Confirm sign-up",
-    ignore: "If you didn't ask for this email, just ignore it.",
-  },
 };
 
 const DATES = {
@@ -94,11 +73,6 @@ const DATES = {
     days: ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"],
     months: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
     suffix: " г.",
-  },
-  en: {
-    days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-    months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
-    suffix: "",
   },
 };
 
@@ -147,12 +121,12 @@ function bookingEmail(b, kind) {
   const tx = TEXTS[l];
   const findUrl = SITE_URL + "/find.html";
   const r = availability.restaurant(b.restaurantId);
-  const rName = r ? r.name[l] || r.name.en : config.restaurantName;
+  const rName = r ? r.name[l] || r.name.hy : config.restaurantName;
   return send(b.email, tx["subject_" + kind] + " · " + rName, layout([
     esc(tx.hello.replace("{name}", b.name)),
     esc(tx["intro_" + kind]),
     "<b>" + esc(tx.restaurant) + "</b> " + esc(rName) + "<br>" +
-      (r ? "<b>" + esc(tx.address) + "</b> " + esc(r.address[l] || r.address.en) + "<br>" : "") +
+      (r ? "<b>" + esc(tx.address) + "</b> " + esc(r.address[l] || r.address.hy) + "<br>" : "") +
       "<b>" + esc(tx.date) + "</b> " + esc(formatDate(b.date, b.lang)) + "<br>" +
       "<b>" + esc(tx.time) + "</b> " + esc(b.time) + "<br>" +
       "<b>" + esc(tx.guests) + "</b> " + b.partySize + "<br>" +

@@ -34,9 +34,9 @@ TB.ui = {
     const key = "area." + area;
     return TB.i18n.has(key) ? TB.i18n.t(key) : area;
   },
-  // Restaurant names and addresses in config.js are {hy, ru, en} or plain text.
+  // Restaurant names and addresses in config.js are {hy, ru} or plain text.
   local(v) {
-    return v && typeof v === "object" ? v[TB.i18n.lang] || v.en || "" : v || "";
+    return v && typeof v === "object" ? v[TB.i18n.lang] || v.hy || "" : v || "";
   },
   // "Name · City", so branches of the same restaurant can be told apart.
   restaurantName(id) {

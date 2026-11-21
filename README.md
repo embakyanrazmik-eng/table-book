@@ -1,6 +1,6 @@
 # Table & Book
 
-A restaurant table booking web app: plain HTML, CSS and JavaScript pages plus a small Node.js server that keeps everything in a SQLite file. No build step and one dependency (`nodemailer`, for email). The interface is in Armenian, Russian and English, with a switcher in the header (translations in [`js/i18n.js`](js/i18n.js)). Step-by-step setup and hosting, in Russian: **[SETUP.md](SETUP.md)**.
+A restaurant table booking web app: plain HTML, CSS and JavaScript pages plus a small Node.js server that keeps everything in a SQLite file. No build step and one dependency (`nodemailer`, for email). The interface is in Armenian and Russian, with a switcher in the header (translations in [`js/i18n.js`](js/i18n.js)). Step-by-step setup and hosting, in Russian: **[SETUP.md](SETUP.md)**.
 
 ## Features
 

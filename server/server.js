@@ -18,7 +18,7 @@ const PORT = Number(process.env.PORT || 3000);
 const TRUST_PROXY = process.env.TRUST_PROXY === "1";
 const SECURE_COOKIE = mail.SITE_URL.startsWith("https://");
 const REMINDER_HOUR = Number(process.env.REMINDER_HOUR || 10);
-const LANGS = ["hy", "ru", "en"];
+const LANGS = ["hy", "ru"];
 
 class HttpError extends Error {
   constructor(status, code) {
