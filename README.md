@@ -57,7 +57,7 @@ Staff accounts: `npm run staff -- add <email> <password>`, `npm run staff -- rem
 ## How data is kept
 
 - One SQLite file, `data/tablebook.db` by default (`DB_FILE` in `.env`), created on first start. Tables: `bookings`, `waitlist`, `users`, `sessions`, `email_tokens`.
-- Passwords are stored as scrypt hashes; sign-in sessions and emailed links as SHA-256 hashes of random tokens. The session is an HttpOnly cookie.
+- Passwords are stored as scrypt hashes; sign-in sessions and emailed links as SHA-256 hashes of random tokens. After sign-in the server returns a JWT (HS256, holding the session id) and the user; the browser keeps both in localStorage and sends the token as `Authorization: Bearer <token>`. Signing out deletes the session, so the token stops working. The JWT secret is `JWT_SECRET` in `.env`, or `data/jwt-secret`, made on first start.
 - Guests who aren't signed in only get busy tables (without names) or a booking whose code and email they already know. Staff routes need a staff account.
 - Sign-in, sign-up, emailed links and find-by-code are rate-limited per IP.
 - `npm run backup` copies the database to `backups/` while the server is running.

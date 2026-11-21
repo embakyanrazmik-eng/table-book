@@ -6,11 +6,45 @@ TB.store = (function () {
   // Error thrown when the chosen table was taken by someone else meanwhile.
   class SlotTakenError extends Error {}
 
+  // After sign-in the server returns a JWT and the user; both are kept in localStorage.
+  const TOKEN_KEY = "tablebook.token";
+  const USER_KEY = "tablebook.user";
+
+  function saved(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveAuth(reply) {
+    try {
+      localStorage.setItem(TOKEN_KEY, reply.token);
+      localStorage.setItem(USER_KEY, JSON.stringify(reply.user));
+    } catch (e) {
+      // Storage blocked: the sign-in won't last past this page.
+    }
+  }
+
+  function clearAuth() {
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+    } catch (e) {
+      // Nothing stored.
+    }
+  }
+
   // GET without a body, POST with one. Errors carry the HTTP status and the server's error code.
   async function api(path, body) {
+    const headers = {};
+    const token = saved(TOKEN_KEY);
+    if (token) headers.Authorization = "Bearer " + token;
+    if (body !== undefined) headers["Content-Type"] = "application/json";
     const res = await fetch("/api/" + path, body === undefined
-      ? { credentials: "same-origin" }
-      : { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      ? { headers }
+      : { method: "POST", headers, body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const err = new Error(data.error || "http_" + res.status);
@@ -28,7 +62,13 @@ TB.store = (function () {
   // Who is signed in, asked once per page.
   let me = null;
   function whoAmI() {
-    if (!me) me = api("me").catch((err) => { me = null; throw err; });
+    if (!me) {
+      me = api("me").then((r) => {
+        // The token expired or was signed out elsewhere: forget it.
+        if (!r.email && saved(TOKEN_KEY)) clearAuth();
+        return r;
+      }).catch((err) => { me = null; throw err; });
+    }
     return me;
   }
 
@@ -65,9 +105,10 @@ TB.store = (function () {
     // One password sign-in for everyone: returns "staff", "guest", or null for a wrong email or password.
     async passwordSignIn(email, password) {
       try {
-        const { role } = await api("auth/signin", { email, password });
+        const reply = await api("auth/signin", { email, password });
+        saveAuth(reply);
         me = null;
-        return role;
+        return reply.user.role;
       } catch (err) {
         if (err.status === 401) return null;
         throw err;
@@ -83,9 +124,10 @@ TB.store = (function () {
     // Signs in with the token from an emailed link. Returns the role, or null if the link is used up or expired.
     async useEmailLink(token) {
       try {
-        const { role } = await api("auth/verify", { token });
+        const reply = await api("auth/verify", { token });
+        saveAuth(reply);
         me = null;
-        return role;
+        return reply.user.role;
       } catch (err) {
         if (err.code === "link_expired") return null;
         throw err;
@@ -102,8 +144,20 @@ TB.store = (function () {
       return (await whoAmI()).email;
     },
     async signOut() {
-      await api("auth/signout", {});
-      me = null;
+      try {
+        await api("auth/signout", {});
+      } finally {
+        clearAuth();
+        me = null;
+      }
+    },
+    // The signed-in user saved at sign-in ({email, role}), or null. The server still checks the token.
+    savedUser() {
+      try {
+        return JSON.parse(saved(USER_KEY) || "null");
+      } catch (e) {
+        return null;
+      }
     },
     async guestSignOut() {
       if ((await whoAmI()).email) await this.signOut();

@@ -11,12 +11,12 @@ const path = require("node:path");
 const { ROOT, config: cfg, availability: av } = require("./shared");
 const { db, transaction, file: dbFile } = require("./db");
 const auth = require("./auth");
+const jwt = require("./jwt");
 const mail = require("./mail");
 const customers = require("./customers");
 
 const PORT = Number(process.env.PORT || 3000);
 const TRUST_PROXY = process.env.TRUST_PROXY === "1";
-const SECURE_COOKIE = mail.SITE_URL.startsWith("https://");
 const REMINDER_HOUR = Number(process.env.REMINDER_HOUR || 10);
 const LANGS = ["hy", "ru"];
 
@@ -160,9 +160,17 @@ function requireStaff(ctx) {
   if (!requireUser(ctx).isStaff) throw new HttpError(403, "staff_only");
 }
 
-function setSession(ctx, email) {
-  const { token, maxAge } = auth.createSession(email);
-  ctx.cookie = "tb_session=" + token + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + maxAge + (SECURE_COOKIE ? "; Secure" : "");
+// Signs the user in: a session row (so sign-out can revoke it) wrapped in a JWT.
+// The reply carries the token and the user; the browser keeps both in localStorage
+// and sends the token back as "Authorization: Bearer <token>".
+function signedIn(email) {
+  const { token: sid, maxAge } = auth.createSession(email);
+  const role = roleOf(email);
+  return {
+    token: jwt.sign({ sub: email, role, sid }, maxAge),
+    user: { email, role },
+    role,
+  };
 }
 
 function roleOf(email) {
@@ -262,8 +270,7 @@ route("POST", "/api/auth/signin", (ctx) => {
   const e = email(ctx.body.email);
   const user = auth.getUser(e);
   if (!auth.checkPassword(String(ctx.body.password || ""), user && user.password_hash)) throw new HttpError(401, "wrong");
-  setSession(ctx, e);
-  return { role: user.is_staff ? "staff" : "guest" };
+  return signedIn(e);
 });
 
 route("POST", "/api/auth/signup", async (ctx) => {
@@ -298,8 +305,7 @@ route("POST", "/api/auth/verify", (ctx) => {
   } else {
     db.prepare("INSERT INTO users (email) VALUES (?) ON CONFLICT (email) DO NOTHING").run(row.email);
   }
-  setSession(ctx, row.email);
-  return { role: roleOf(row.email) };
+  return signedIn(row.email);
 });
 
 route("POST", "/api/auth/password", (ctx) => {
@@ -310,7 +316,6 @@ route("POST", "/api/auth/password", (ctx) => {
 
 route("POST", "/api/auth/signout", (ctx) => {
   auth.deleteSession(ctx.token);
-  ctx.cookie = "tb_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" + (SECURE_COOKIE ? "; Secure" : "");
   return { ok: true };
 });
 
@@ -437,14 +442,15 @@ function readBody(req) {
   });
 }
 
-function cookie(req, name) {
-  const m = (req.headers.cookie || "").match(new RegExp("(?:^|;\\s*)" + name + "=([^;]*)"));
-  return m ? m[1] : null;
+// The session id inside a valid "Authorization: Bearer <jwt>" header, or null.
+function bearerSession(req) {
+  const m = String(req.headers.authorization || "").match(/^Bearer\s+(\S+)$/i);
+  const payload = m && jwt.verify(m[1]);
+  return payload && typeof payload.sid === "string" ? payload.sid : null;
 }
 
-function sendJson(res, status, data, setCookie) {
+function sendJson(res, status, data) {
   const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
-  if (setCookie) headers["Set-Cookie"] = setCookie;
   res.writeHead(status, headers);
   res.end(JSON.stringify(data));
 }
@@ -457,8 +463,7 @@ async function handleApi(req, res, url) {
     ip: TRUST_PROXY && req.headers["x-forwarded-for"]
       ? String(req.headers["x-forwarded-for"]).split(",")[0].trim()
       : req.socket.remoteAddress,
-    token: cookie(req, "tb_session"),
-    cookie: null,
+    token: bearerSession(req),
   };
   try {
     const r = routes.find((x) => x.method === req.method && x.re.test(url.pathname));
@@ -475,10 +480,10 @@ async function handleApi(req, res, url) {
       }
     }
     ctx.user = auth.sessionUser(ctx.token);
-    sendJson(res, 200, await r.handler(ctx), ctx.cookie);
+    sendJson(res, 200, await r.handler(ctx));
   } catch (err) {
     if (err instanceof HttpError) {
-      sendJson(res, err.status, { error: err.code }, ctx.cookie);
+      sendJson(res, err.status, { error: err.code });
     } else {
       console.error(err);
       sendJson(res, 500, { error: "server" });
