@@ -183,7 +183,10 @@ route("GET", "/api/me", (ctx) => ({
   role: ctx.user ? (ctx.user.isStaff ? "staff" : "guest") : null,
 }));
 
-route("GET", "/api/taken", (ctx) => held(restaurantId(ctx.query.get("restaurant")), anyDate(ctx.query.get("date"))));
+// The restaurant names from js/config.js: [{id, name: {hy, ru}}].
+route("GET", "/api/restaurants", () => cfg.restaurants.map((r) => ({ id: r.id, name: r.name })));
+
+route("GET", "/api/taken",(ctx) => held(restaurantId(ctx.query.get("restaurant")), anyDate(ctx.query.get("date"))));
 
 // Adds the guest to the customer database. A failure here must never stop a booking.
 function rememberCustomer(g) {
