@@ -97,9 +97,36 @@ function restaurantId(v) {
 function bookingOut(r) {
   return {
     ref: r.ref, restaurantId: r.restaurant_id, date: r.day, time: r.start_time, partySize: r.party_size, tableId: r.table_id,
-    name: r.name, phone: r.phone, email: r.email, notes: r.notes, status: r.status, lang: r.lang,
+    name: r.name, phone: r.phone, email: r.email, notes: r.notes, occasion: r.occasion || "", status: r.status, lang: r.lang,
     createdAt: r.created_at,
   };
+}
+
+function blockOut(r) {
+  return {
+    id: r.id, restaurantId: r.restaurant_id, dateFrom: r.day_from, dateTo: r.day_to, from: r.from_time, to: r.to_time,
+    area: r.area, tableId: r.table_id, reason: r.reason,
+  };
+}
+
+function blocksOn(rid, day) {
+  return db.prepare("SELECT * FROM blocks WHERE restaurant_id = ? AND day_from <= ? AND day_to >= ? ORDER BY from_time")
+    .all(rid, day, day).map(blockOut);
+}
+
+// Staff blocks for a day as held entries {time, until, tableId}, one per table they cover.
+// A whole-day block on every table also carries `closed`, so pages can say the venue is closed.
+function blockedHeld(rid, day) {
+  const tables = av.restaurant(rid).tables;
+  const out = [];
+  for (const b of blocksOn(rid, day)) {
+    const closed = !b.from && !b.to && !b.area && !b.tableId;
+    for (const t of tables) {
+      if (b.tableId ? t.id !== b.tableId : b.area && t.area !== b.area) continue;
+      out.push({ time: b.from || "00:00", until: b.to || "24:00", tableId: t.id, ...(closed ? { closed: true } : {}) });
+    }
+  }
+  return out;
 }
 
 function waitlistOut(r) {
@@ -109,10 +136,29 @@ function waitlistOut(r) {
   };
 }
 
-// Tables held at a restaurant on a day, without any guest details.
+// Tables held at a restaurant on a day by bookings and staff blocks, without any guest details or reasons.
 function held(rid, day) {
   return db.prepare("SELECT start_time AS time, table_id AS tableId FROM bookings WHERE restaurant_id = ? AND day = ? AND status <> 'cancelled'")
-    .all(rid, day).map((r) => ({ time: r.time, tableId: r.tableId }));
+    .all(rid, day).map((r) => ({ time: r.time, tableId: r.tableId }))
+    .concat(blockedHeld(rid, day));
+}
+
+function hhmm(v) {
+  if (typeof v !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw bad("time");
+  return v;
+}
+
+// A seating area the venue has, or null for "any".
+function areaOf(rid, v) {
+  if (v === undefined || v === null || v === "") return null;
+  if (!av.areas(rid).includes(v)) throw bad("area");
+  return v;
+}
+
+function occasion(v) {
+  if (!v) return "";
+  if (!Object.hasOwn(cfg.occasions, v)) throw bad("occasion");
+  return v;
 }
 
 function newRef() {
@@ -187,19 +233,22 @@ route("POST", "/api/bookings", (ctx) => {
     phone: phone(b.phone),
     email: email(b.email),
     notes: text(b.notes, 300),
+    occasion: occasion(b.occasion),
     lang: lang(b.lang),
   };
+  const area = areaOf(rid, b.area);
   const booking = transaction(() => {
     // The server picks the table itself, from the same rules the page uses.
     const taken = held(rid, day);
-    const slot = av.slots(rid, day, partySize, taken).find((s) => s.time === b.time);
+    if (av.isClosed(taken)) throw new HttpError(409, "closed");
+    const slot = av.slots(rid, day, partySize, taken, area).find((s) => s.time === b.time);
     if (!slot || slot.past) throw bad("time");
     if (!slot.available) throw new HttpError(409, "slot_taken");
-    const table = av.findTable(rid, slot.time, partySize, taken);
+    const table = av.findTable(rid, slot.time, partySize, taken, area);
     const ref = newRef();
-    db.prepare(`INSERT INTO bookings (ref, restaurant_id, day, start_time, party_size, table_id, name, phone, email, notes, lang)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(ref, rid, day, slot.time, partySize, table.id, fields.name, fields.phone, fields.email, fields.notes, fields.lang);
+    db.prepare(`INSERT INTO bookings (ref, restaurant_id, day, start_time, party_size, table_id, name, phone, email, notes, occasion, lang)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(ref, rid, day, slot.time, partySize, table.id, fields.name, fields.phone, fields.email, fields.notes, fields.occasion, fields.lang);
     return bookingOut(db.prepare("SELECT * FROM bookings WHERE ref = ?").get(ref));
   });
   // A broken email setup must never stop the booking itself.
@@ -227,6 +276,7 @@ route("POST", "/api/waitlist", (ctx) => {
   const w = ctx.body;
   const rid = restaurantId(w.restaurantId);
   const day = bookableDate(w.date);
+  if (av.isClosed(held(rid, day))) throw new HttpError(409, "closed");
   let time = null;
   if (w.time) {
     if (!av.startTimes(rid, day).map(av.toHHMM).includes(w.time)) throw bad("time");
@@ -334,6 +384,40 @@ route("POST", "/api/staff/bookings/:ref/status", (ctx) => {
   const status = ctx.body.status;
   if (!["confirmed", "seated", "cancelled"].includes(status)) throw bad("status");
   db.prepare("UPDATE bookings SET status = ? WHERE ref = ?").run(status, ctx.params.ref);
+  return { ok: true };
+});
+
+// ----- Staff closures and table blocks -----
+
+route("GET", "/api/staff/blocks", (ctx) => {
+  requireStaff(ctx);
+  return blocksOn(restaurantId(ctx.query.get("restaurant")), anyDate(ctx.query.get("date")));
+});
+
+// {restaurantId, dateFrom, dateTo?, from?, to?, area?, tableId?, reason?}. No times = the whole day;
+// no area or table = every table, so a whole-day block on every table closes the venue.
+route("POST", "/api/staff/blocks", (ctx) => {
+  requireStaff(ctx);
+  const b = ctx.body;
+  const rid = restaurantId(b.restaurantId);
+  const dayFrom = anyDate(b.dateFrom);
+  const dayTo = b.dateTo ? anyDate(b.dateTo) : dayFrom;
+  if (dayTo < dayFrom) throw bad("date");
+  const from = b.from ? hhmm(b.from) : null;
+  const to = b.to ? hhmm(b.to) : null;
+  if (from && to && to <= from) throw bad("time");
+  const tableId = b.tableId || null;
+  if (tableId && !av.restaurant(rid).tables.some((t) => t.id === tableId)) throw bad("table");
+  const area = tableId ? null : areaOf(rid, b.area);
+  const r = db.prepare(`INSERT INTO blocks (restaurant_id, day_from, day_to, from_time, to_time, area, table_id, reason)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(rid, dayFrom, dayTo, from, to, area, tableId, text(b.reason, 200));
+  return { id: Number(r.lastInsertRowid) };
+});
+
+route("POST", "/api/staff/blocks/:id/delete", (ctx) => {
+  requireStaff(ctx);
+  db.prepare("DELETE FROM blocks WHERE id = ?").run(int(ctx.params.id, 1, Number.MAX_SAFE_INTEGER));
   return { ok: true };
 });
 

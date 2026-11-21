@@ -1,6 +1,6 @@
 // Admin panel (staff only): day view of bookings, floor timeline, seat/cancel actions.
 (function () {
-  const { $, esc, formatDate, statusLabel, areaName, restaurantName, local, cityName } = TB.ui;
+  const { $, esc, formatDate, statusLabel, areaName, restaurantName, local, cityName, occasionLabel } = TB.ui;
   const REST_KEY = "tablebook.staffRestaurant";
   const MENU_KEY = "tablebook.staffMenu";
   const { t } = TB.i18n;
@@ -299,7 +299,115 @@
     $("prev-day").addEventListener("click", () => shift(-1));
     $("next-day").addEventListener("click", () => shift(1));
     $("today").addEventListener("click", () => { $("admin-date").value = av.isoDate(new Date()); render(); });
+    $("block-all-day").addEventListener("change", () => {
+      for (const el of document.querySelectorAll(".block-time")) el.classList.toggle("hidden", $("block-all-day").checked);
+    });
+    // Opening the form starts it on the day shown.
+    $("block-add").addEventListener("toggle", () => {
+      if (!$("block-add").open) return;
+      $("block-day-from").value = $("block-day-to").value = $("admin-date").value;
+      $("block-msg").classList.add("hidden");
+    });
+    $("block-form").addEventListener("submit", addBlock);
     render();
+  }
+
+  // ----- Closures and table blocks -----
+
+  // "Whole venue", each area and each table of the venue on the right.
+  function fillBlockScope(rid) {
+    const select = $("block-scope");
+    const keep = select.value;
+    select.innerHTML = "";
+    select.add(new Option(t("blocks.whole"), ""));
+    for (const a of av.areas(rid)) select.add(new Option(t("blocks.area", { area: areaName(a) }), "area:" + a));
+    for (const tb of av.restaurant(rid).tables) {
+      select.add(new Option(t("blocks.table", { id: tb.id }) + " · " + t("seats", { n: tb.seats }) + " · " + areaName(tb.area), "table:" + tb.id));
+    }
+    if ([...select.options].some((o) => o.value === keep)) select.value = keep;
+  }
+
+  function blockWhat(b) {
+    if (b.tableId) return t("blocks.table", { id: b.tableId });
+    if (b.area) return t("blocks.area", { area: areaName(b.area) });
+    return t("blocks.whole");
+  }
+
+  function blockWhen(b) {
+    const days = b.dateFrom === b.dateTo ? "" : formatDate(b.dateFrom) + " – " + formatDate(b.dateTo) + " · ";
+    return days + (b.from || b.to ? (b.from || "00:00") + "–" + (b.to || "24:00") : t("blocks.allDay"));
+  }
+
+  function renderBlocks(blocks) {
+    $("blocks-empty").classList.toggle("hidden", blocks.length > 0);
+    $("block-list").innerHTML = blocks.map((b) =>
+      '<li class="block-item"><span><strong>' + esc(blockWhat(b)) + "</strong> · " + esc(blockWhen(b)) +
+        (b.reason ? ' <span class="muted">— ' + esc(b.reason) + "</span>" : "") + "</span>" +
+        '<button type="button" class="btn small ghost" data-block="' + b.id + '">' + esc(t("blocks.remove")) + "</button></li>"
+    ).join("");
+    $("block-list").querySelectorAll("button[data-block]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm(t("blocks.confirmRemove"))) return;
+        btn.disabled = true;
+        try {
+          await TB.store.removeBlock(Number(btn.dataset.block));
+        } catch (err) {
+          console.error(err);
+          alert(t("msg.network"));
+        }
+        render();
+      });
+    });
+  }
+
+  async function addBlock(e) {
+    e.preventDefault();
+    const scope = $("block-scope").value;
+    const allDay = $("block-all-day").checked;
+    const block = {
+      restaurantId: restId(),
+      dateFrom: $("block-day-from").value,
+      dateTo: $("block-day-to").value,
+      from: allDay ? null : $("block-time-from").value || null,
+      to: allDay ? null : $("block-time-to").value || null,
+      area: scope.startsWith("area:") ? scope.slice(5) : null,
+      tableId: scope.startsWith("table:") ? scope.slice(6) : null,
+      reason: $("block-reason").value.trim(),
+    };
+    const msg = $("block-msg");
+    msg.classList.add("hidden");
+    if (block.dateTo < block.dateFrom || (block.from && block.to && block.to <= block.from)) {
+      msg.textContent = t("blocks.badRange");
+      msg.classList.remove("hidden");
+      return;
+    }
+    const btn = $("block-form").querySelector('button[type="submit"]');
+    btn.disabled = true;
+    try {
+      await TB.store.addBlock(block);
+    } catch (err) {
+      console.error(err);
+      msg.textContent = t("msg.network");
+      msg.classList.remove("hidden");
+      return;
+    } finally {
+      btn.disabled = false;
+    }
+    $("block-reason").value = "";
+    $("block-add").open = false;
+    render();
+  }
+
+  // Held entries {time, until, tableId} for the blocks, as the server builds them for guests.
+  function blockHeld(rid, blocks) {
+    const out = [];
+    for (const b of blocks) {
+      for (const tb of av.restaurant(rid).tables) {
+        if (b.tableId ? tb.id !== b.tableId : b.area && tb.area !== b.area) continue;
+        out.push({ time: b.from || "00:00", until: b.to || "24:00", tableId: tb.id, block: b });
+      }
+    }
+    return out;
   }
 
   function shift(days) {
@@ -320,12 +428,13 @@
     // Moves the highlight at once; another day's totals are cleared until the new ones arrive.
     if (summaryDate !== date) lastSummary = {};
     drawMenu();
-    let all, waitlist, summary;
+    let all, waitlist, summary, blocks;
     try {
-      [all, waitlist, summary] = await Promise.all([
+      [all, waitlist, summary, blocks] = await Promise.all([
         TB.store.listForDate(rid, date),
         TB.store.waitlistForDate(rid, date),
         TB.store.summary(date),
+        TB.store.blocksForDate(rid, date),
       ]);
     } catch (err) {
       // Signed out elsewhere or the session ran out: back to the admin sign-in form.
@@ -352,25 +461,31 @@
       stat(waiting, "stats.waiting") +
       "<span>" + esc(formatDate(date)) + "</span>";
 
+    const blocked = blockHeld(rid, blocks);
+    const closed = blocks.some((b) => !b.from && !b.to && !b.area && !b.tableId);
+    $("closed-note").classList.toggle("hidden", !closed);
+    $("closed-note").textContent = closed ? t("blocks.closedNote", { n: active.length }) : "";
+    fillBlockScope(rid);
+    renderBlocks(blocks);
     renderRows(all);
-    renderTimeline(rid, date, active);
-    renderWaitlist(rid, date, waitlist, active);
+    renderTimeline(rid, date, active, blocked);
+    renderWaitlist(rid, date, waitlist, active, blocked);
   }
 
   // Free table for a waitlist entry right now, e.g. "19:30 · T5", or "" if none.
-  function freeTableFor(rid, date, w, active) {
-    const held = active.map((b) => ({ time: b.time, tableId: b.tableId }));
+  function freeTableFor(rid, date, w, active, blocked) {
+    const held = active.map((b) => ({ time: b.time, tableId: b.tableId })).concat(blocked);
     const slot = av.slots(rid, date, w.partySize, held).find((s) => s.available && (!w.time || s.time === w.time));
     return slot ? slot.time + " · " + av.findTable(rid, slot.time, w.partySize, held).id : "";
   }
 
-  function renderWaitlist(rid, date, waitlist, active) {
+  function renderWaitlist(rid, date, waitlist, active, blocked) {
     // Open entries first, oldest first within each group.
     const done = (w) => w.status === "booked" || w.status === "removed";
     const list = waitlist.slice().sort((a, b) => done(a) - done(b) || String(a.createdAt).localeCompare(String(b.createdAt)));
     $("wl-empty").classList.toggle("hidden", list.length > 0);
     $("wl-rows").innerHTML = list.map((w) => {
-      const free = done(w) ? "" : freeTableFor(rid, date, w, active);
+      const free = done(w) ? "" : freeTableFor(rid, date, w, active, blocked);
       return '<tr class="wl-' + esc(w.status) + '">' +
         "<td>" + esc(w.time || t("wl.any")) + "</td>" +
         "<td>" + esc(w.name) + "</td>" +
@@ -412,7 +527,8 @@
       '<tr class="' + esc(b.status) + '">' +
       "<td>" + esc(b.time) + "</td>" +
       '<td class="mono">' + esc(b.ref) + "</td>" +
-      "<td>" + esc(b.name) + "</td>" +
+      "<td>" + esc(b.name) +
+        (b.occasion ? '<br><span class="occasion">' + esc(occasionLabel(b.occasion)) + "</span>" : "") + "</td>" +
       "<td>" + b.partySize + "</td>" +
       "<td>" + esc(b.tableId) + "</td>" +
       '<td class="small">' + esc(b.phone) + "<br>" + esc(b.email) + "</td>" +
@@ -446,7 +562,7 @@
     return "";
   }
 
-  function renderTimeline(rid, date, bookings) {
+  function renderTimeline(rid, date, bookings, blocked) {
     const el = $("timeline");
     const times = av.startTimes(rid, date);
     if (times.length === 0) {
@@ -465,11 +581,21 @@
 
     let html = '<div class="tl-row tl-head"><div class="tl-label"></div><div class="tl-track">' + ticks + "</div></div>";
     for (const table of av.restaurant(rid).tables) {
-      const blocks = bookings.filter((b) => b.tableId === table.id).map((b) => {
+      // Staff blocks first, clipped to the opening hours, so bookings draw on top of them.
+      const held = blocked.filter((h) => h.tableId === table.id).map((h) => {
+        const s = Math.max(start, av.toMin(h.time));
+        const e = Math.min(end, av.toMin(h.until));
+        if (e <= s) return "";
+        const label = h.block.reason || t("blocks.blocked");
+        return '<div class="tl-block tl-held" style="left:' + pct(s) + "%;width:" + ((e - s) / span) * 100 +
+          '%" title="' + esc(label) + '">' + esc(label) + "</div>";
+      }).join("");
+      const blocks = held + bookings.filter((b) => b.tableId === table.id).map((b) => {
         const s = av.toMin(b.time);
+        const sign = b.occasion ? (cfg.occasions[b.occasion] || "") + " " : "";
         return '<div class="tl-block ' + esc(b.status) + '" style="left:' + pct(s) + "%;width:" +
-          (cfg.slotDurationMin / span) * 100 + '%" title="' + esc(b.time + " " + b.name + " (" + b.partySize + ")") + '">' +
-          esc(b.time) + " " + esc(b.name) + " · " + b.partySize + "</div>";
+          (cfg.slotDurationMin / span) * 100 + '%" title="' + esc(b.time + " " + b.name + " (" + b.partySize + ")" + (b.occasion ? " · " + occasionLabel(b.occasion) : "")) + '">' +
+          esc(sign) + esc(b.time) + " " + esc(b.name) + " · " + b.partySize + "</div>";
       }).join("");
       html += '<div class="tl-row"><div class="tl-label">' + esc(table.id) + ' <span class="muted small">' + esc(t("seats", { n: table.seats })) + " · " + esc(areaName(table.area)) +
         '</span></div><div class="tl-track">' + blocks + "</div></div>";

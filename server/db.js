@@ -82,6 +82,29 @@ for (const table of ["bookings", "waitlist"]) {
   db.exec("CREATE INDEX IF NOT EXISTS " + table + "_restaurant_day_idx ON " + table + " (restaurant_id, day)");
 }
 
+// The occasion a guest marked the booking with (a key from js/config.js), or '' for none.
+if (!db.prepare("SELECT name FROM pragma_table_info('bookings')").all().some((c) => c.name === "occasion")) {
+  db.exec("ALTER TABLE bookings ADD COLUMN occasion TEXT NOT NULL DEFAULT ''");
+}
+
+// Staff closures: a venue closed for a range of days, or some of its tables held for a time.
+// from_time/to_time NULL = the whole day; area and table_id NULL = every table.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS blocks (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    restaurant_id TEXT NOT NULL,
+    day_from      TEXT NOT NULL,
+    day_to        TEXT NOT NULL,
+    from_time     TEXT,
+    to_time       TEXT,
+    area          TEXT,
+    table_id      TEXT,
+    reason        TEXT NOT NULL DEFAULT '',
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+  CREATE INDEX IF NOT EXISTS blocks_restaurant_idx ON blocks (restaurant_id, day_from);
+`);
+
 // Runs fn inside a write transaction, so checks and inserts can't interleave with another process.
 function transaction(fn) {
   db.exec("BEGIN IMMEDIATE");
