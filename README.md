@@ -1,6 +1,6 @@
 # Table & Book
 
-A restaurant table booking web app: plain HTML, CSS and JavaScript pages plus a small Node.js server that keeps everything in a SQLite file. No build step and one dependency (`nodemailer`, for email). The interface is in Armenian and Russian, with a switcher in the header (translations in [`js/i18n.js`](js/i18n.js)). A moon / sun button in the header switches between light and dark colours; it follows the device setting until the visitor picks one, and remembers the choice. Step-by-step setup and hosting, in Russian: **[SETUP.md](SETUP.md)**.
+A restaurant table booking web app: a React front end built with Vite, plus a small Node.js server that keeps everything in a SQLite file. The server has one dependency (`nodemailer`, for email). The interface is in Armenian and Russian, with a switcher in the header (translations in [`src/lib/i18n.js`](src/lib/i18n.js)). A moon / sun button in the header switches between light and dark colours; it follows the device setting until the visitor picks one, and remembers the choice. Step-by-step setup and hosting, in Russian: **[SETUP.md](SETUP.md)**.
 
 ## Features
 
@@ -18,7 +18,7 @@ A restaurant table booking web app: plain HTML, CSS and JavaScript pages plus a 
 - The header shows a single Sign in / Sign out link
 
 **Contact** (`contact.html`)
-- General phone and email (`contact` in `js/config.js`), and every restaurant and branch with address, phone and a Book button
+- General phone and email (`contact` in `src/shared/config.mjs`), and every restaurant and branch with address, phone and a Book button
 - A message form (name, email, optional phone and restaurant); messages are saved in the `messages` table and emailed to `CONTACT_EMAIL`, with Reply-To set to the guest
 
 **Find by code** (`find.html`, no sign-in)
@@ -45,15 +45,18 @@ Needs Node.js 24 or newer (it uses the built-in `node:sqlite`).
 
 ```bash
 npm install
+npm run build
 npm run staff -- add you@example.com yourpassword
 npm start
 ```
 
 Then open http://localhost:3000. Without SMTP settings, emails (including sign-in links) are printed in the server console.
 
+`npm run build` turns the React pages in `src/` into `dist/`, which the server serves; run it again after changing anything in `src/`. While working on the pages, keep `npm start` running and also run `npm run dev`: it opens the pages at http://localhost:5173 with live reload and passes `/api` calls on to the server on port 3000 (another port: `API_PORT=3001 npm run dev`).
+
 ## Configure
 
-- [`js/config.js`](js/config.js): site name, the restaurant list (name, cuisine, address, phone, city, branches in other cities, and optionally their own hours and tables), default opening hours and tables, booking length, how far ahead guests can book, the largest party size. The pages and the server both read this file; restart the server after changing it.
+- [`src/shared/config.mjs`](src/shared/config.mjs): site name, the restaurant list (name, cuisine, address, phone, city, branches in other cities, and optionally their own hours and tables), default opening hours and tables, booking length, how far ahead guests can book, the largest party size. The pages and the server both read this file; after changing it, run `npm run build` and restart the server.
 - `.env` (copy [`.env.example`](.env.example)): port, public site address, time zone, database file, SMTP for email, reminder hour.
 
 Staff accounts: `npm run staff -- add <email> <password>`, `npm run staff -- remove <email>`, `npm run staff -- list`.
@@ -66,7 +69,7 @@ Staff accounts: `npm run staff -- add <email> <password>`, `npm run staff -- rem
 - Sign-in, sign-up, emailed links and find-by-code are rate-limited per IP.
 - `npm run backup` copies the database to `backups/` while the server is running.
 
-The pages reach the server only through [`js/store.js`](js/store.js).
+The pages reach the server only through [`src/lib/store.js`](src/lib/store.js).
 
 ## Deploy
 
@@ -81,31 +84,26 @@ The server must run all the time and the database file must sit on a disk that s
 ## Project layout
 
 ```
-index.html          Guest booking page
-login.html          Shared sign-in page (guests and staff)
-find.html           Find a booking by code without signing in
-contact.html        Contact page: message form and every venue
-account.html        Client page: own bookings
-admin.html          Staff page
-css/styles.css      Styles (light and dark)
-js/config.js        Restaurant settings (shared with the server)
-js/availability.js  Slot and table allocation logic (shared with the server)
-js/store.js         Calls to the server API
-js/i18n.js          Translations (hy, ru) and the language switcher
-js/theme.js         Light / dark button; loaded in <head> to avoid a flash of the wrong colours
-js/ui.js            Shared helpers
-js/auth.js          Who is signed in; header Sign in / Sign out link
-js/app.js           Guest page logic
-js/login.js         Sign-in page logic
-js/find.js          Find-by-code page logic
-js/contact.js       Contact page logic
-js/account.js       Client page logic
-js/admin.js         Staff page logic
-server/server.js    HTTP server: pages, JSON API, daily reminders
+index.html, login.html, find.html, contact.html, account.html, admin.html, customers.html
+                    One HTML shell per page; each loads its React component from src/pages/
+src/pages/          Booking (guest page), Login, Find, Contact, Account (client page), Admin, Customers
+src/components/     Layout (header, nav, theme and language switches), staff sign-in, form messages
+src/lib/store.js    Calls to the server API
+src/lib/i18n.js     Translations (hy, ru) and the useLang() hook
+src/lib/auth.js     Who is signed in (useRole() for the header)
+src/lib/theme.js    Light / dark colours (useTheme())
+src/lib/ui.js       Shared text helpers (dates, guests, names)
+src/shared/config.mjs        Restaurant settings (shared with the server)
+src/shared/availability.mjs  Slot and table allocation logic (shared with the server)
+src/styles.css      Styles (light and dark)
+public/             Copied into dist/ as is: restaurant photos (img/)
+vite.config.mjs     Build settings: the page list, and the /api proxy for npm run dev
+dist/               Built pages (npm run build), served by the server; not committed
+server/server.js    HTTP server: built pages from dist/, JSON API, daily reminders
 server/db.js        SQLite database and tables
 server/auth.js      Passwords, sessions, emailed links
 server/mail.js      Emails in three languages (SMTP, or console without it)
-server/shared.js    Loads js/config.js and js/availability.js for the server
+server/shared.js    Loads src/shared/config.mjs and availability.mjs for the server
 server/staff.js     Command to add, remove and list staff accounts
 server/backup.js    Database backup command
 .env.example        Server settings template

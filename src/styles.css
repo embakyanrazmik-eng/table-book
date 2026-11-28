@@ -161,7 +161,7 @@ nav a[aria-current="page"] { color: var(--accent); box-shadow: inset 0 -2px 0 va
   color: #fff;
   background:
     linear-gradient(100deg, rgba(20, 10, 6, .82) 0%, rgba(20, 10, 6, .55) 45%, rgba(20, 10, 6, .15) 100%),
-    url("../img/hero.jpg") center / cover no-repeat;
+    url("/img/hero.jpg") center / cover no-repeat;
   padding: 96px 0 104px;
   transition: padding .3s;
 }

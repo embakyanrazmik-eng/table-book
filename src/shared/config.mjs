@@ -1,10 +1,8 @@
-// Site and restaurant settings, shared by the pages and the server. Edit these to match your venues,
-// then restart the server (npm start).
-window.TB = window.TB || {};
-
-TB.config = {
+// Site and restaurant settings, shared by the React pages and the server. Edit these to match your venues,
+// then rebuild the pages (npm run build) and restart the server (npm start).
+export const config = {
   restaurantName: "Table & Book",
-  // General contact details on the contact page (contact.html). Made up: replace them.
+  // General contact details on the contact page. Made up: replace them.
   contact: { phone: "+374 10 55 00 00", email: "info@tableandbook.am" },
   // How long a table is held for one booking, in minutes.
   slotDurationMin: 120,
@@ -24,7 +22,7 @@ TB.config = {
     5: [["12:00", "14:30"], ["18:00", "22:00"]],
     6: [["12:00", "14:30"], ["18:00", "22:00"]],
   },
-  // Default tables. Area is a key translated in js/i18n.js (window, bar, hall, terrace, private).
+  // Default tables. Area is a key translated in src/lib/i18n.js (window, bar, hall, terrace, private).
   // Any other text is shown as written, in every language.
   tables: [
     { id: "T1", seats: 2, area: "window" },
@@ -44,10 +42,10 @@ TB.config = {
   // `id` is stored with every booking, so don't change it once bookings exist.
   // `city` is the main venue's city and `branches` its venues in other cities. A branch has its own
   // id, city, address and phone, and uses the restaurant's name, cuisine, photo, hours and tables
-  // unless it sets its own `hours` or `tables`. City is a key translated in js/i18n.js
+  // unless it sets its own `hours` or `tables`. City is a key translated in src/lib/i18n.js
   // (yerevan, gyumri, vanadzor, kapan, ejmiatsin, jermuk).
-  // Cuisine is a key translated in js/i18n.js (armenian, grill, fish, european, wine, georgian, italian).
-  // `image` is a photo in img/ (about 900×600); see img/CREDITS.md for where the current ones come from.
+  // Cuisine is a key translated in src/lib/i18n.js (armenian, grill, fish, european, wine, georgian, italian).
+  // `image` is a photo in public/img/ (about 900×600); see public/img/CREDITS.md for where the current ones come from.
   restaurants: [
     {
       id: "tsiran",

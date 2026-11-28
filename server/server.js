@@ -518,25 +518,29 @@ const TYPES = {
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
 };
 
-// Only the site's pages, css/, js/ and img/ are public: never server/, data/, .env or .git.
+// The built React pages (npm run build). Only files inside dist/ are ever served.
+const DIST = path.join(ROOT, "dist");
+
+// Only the built pages, assets/ and img/ are public: never server/, src/, data/, .env or .git.
 function serveStatic(req, res, pathname) {
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405).end();
     return;
   }
   const rel = pathname === "/" ? "index.html" : decodeURIComponent(pathname).replace(/^\/+/, "");
-  if (!/^([a-z0-9-]+\.html|(css|js)\/[a-z0-9.-]+\.(css|js)|[a-z0-9-]+\.(svg|png|ico)|img\/[a-z0-9-]+\.(jpe?g|png|webp|svg))$/i.test(rel)) {
+  if (!/^([a-z0-9-]+\.html|assets\/[A-Za-z0-9_.-]+\.(css|js)|[a-z0-9-]+\.(svg|png|ico)|img\/[a-z0-9-]+\.(jpe?g|png|webp|svg))$/i.test(rel)) {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
     return;
   }
-  fs.readFile(path.join(ROOT, rel), (err, data) => {
+  fs.readFile(path.join(DIST, rel), (err, data) => {
     if (err) {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
       return;
     }
     res.writeHead(200, {
       "Content-Type": TYPES[path.extname(rel).toLowerCase()] || "application/octet-stream",
-      "Cache-Control": "no-cache",
+      // Built assets have a hash in their name, so they never change and can be kept for good.
+      "Cache-Control": rel.startsWith("assets/") ? "public, max-age=31536000, immutable" : "no-cache",
     });
     res.end(req.method === "HEAD" ? undefined : data);
   });
@@ -580,4 +584,5 @@ server.listen(PORT, () => {
   console.log("Database: " + dbFile);
   console.log("Time zone: " + process.env.TZ);
   console.log(mail.enabled ? "Emails: sent over SMTP" : "Emails: SMTP not set up, printed here instead");
+  if (!fs.existsSync(path.join(DIST, "index.html"))) console.log("Pages not built yet: run `npm run build`, then reload.");
 });
