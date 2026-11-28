@@ -162,6 +162,10 @@ TB.store = (function () {
     async guestSignOut() {
       if ((await whoAmI()).email) await this.signOut();
     },
+    // Contact page message: {name, email, phone, restaurantId (or ""), message}.
+    async sendMessage(m) {
+      await api("contact", { ...m, lang: TB.i18n.lang });
+    },
     async myBookings() {
       return api("my-bookings");
     },

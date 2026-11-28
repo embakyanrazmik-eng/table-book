@@ -261,6 +261,24 @@ route("POST", "/api/waitlist", (ctx) => {
   return { id: Number(r.lastInsertRowid) };
 });
 
+// Contact page: kept in the messages table and emailed to CONTACT_EMAIL.
+route("POST", "/api/contact", (ctx) => {
+  limit(ctx, "contact", 5, 10);
+  const m = ctx.body;
+  const msg = {
+    name: text(m.name, 80, 1),
+    email: email(m.email),
+    phone: m.phone && String(m.phone).trim() ? phone(m.phone) : "",
+    restaurantId: m.restaurantId ? restaurantId(m.restaurantId) : null,
+    message: text(m.message, 2000, 1),
+    lang: lang(m.lang),
+  };
+  db.prepare("INSERT INTO messages (name, email, phone, restaurant_id, message, lang) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(msg.name, msg.email, msg.phone, msg.restaurantId, msg.message, msg.lang);
+  mail.contactEmail(msg).catch((err) => console.error("contact email failed:", err.message));
+  return { ok: true };
+});
+
 route("GET", "/api/my-bookings", (ctx) => {
   const { email: me } = requireUser(ctx);
   return db.prepare("SELECT * FROM bookings WHERE email = ?").all(me).map(bookingOut);

@@ -4,6 +4,8 @@ window.TB = window.TB || {};
 
 TB.config = {
   restaurantName: "Table & Book",
+  // General contact details on the contact page (contact.html). Made up: replace them.
+  contact: { phone: "+374 10 55 00 00", email: "info@tableandbook.am" },
   // How long a table is held for one booking, in minutes.
   slotDurationMin: 120,
   // Minutes between bookable start times.

@@ -69,6 +69,18 @@ db.exec(`
     password_hash TEXT,
     expires_at    INTEGER NOT NULL
   );
+
+  -- Messages from the contact page. restaurant_id is NULL for a general question.
+  CREATE TABLE IF NOT EXISTS messages (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT NOT NULL,
+    email         TEXT NOT NULL,
+    phone         TEXT NOT NULL DEFAULT '',
+    restaurant_id TEXT,
+    message       TEXT NOT NULL,
+    lang          TEXT NOT NULL DEFAULT 'hy',
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
 `);
 
 // Bookings and waitlist entries belong to a restaurant. Databases from before the restaurant

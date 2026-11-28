@@ -1,6 +1,6 @@
 # Table & Book
 
-A restaurant table booking web app: plain HTML, CSS and JavaScript pages plus a small Node.js server that keeps everything in a SQLite file. No build step and one dependency (`nodemailer`, for email). The interface is in Armenian and Russian, with a switcher in the header (translations in [`js/i18n.js`](js/i18n.js)). Step-by-step setup and hosting, in Russian: **[SETUP.md](SETUP.md)**.
+A restaurant table booking web app: plain HTML, CSS and JavaScript pages plus a small Node.js server that keeps everything in a SQLite file. No build step and one dependency (`nodemailer`, for email). The interface is in Armenian and Russian, with a switcher in the header (translations in [`js/i18n.js`](js/i18n.js)). A moon / sun button in the header switches between light and dark colours; it follows the device setting until the visitor picks one, and remembers the choice. Step-by-step setup and hosting, in Russian: **[SETUP.md](SETUP.md)**.
 
 ## Features
 
@@ -16,6 +16,10 @@ A restaurant table booking web app: plain HTML, CSS and JavaScript pages plus a 
 - One form with email + password for staff and guests; after sign-in staff go to `admin.html`, guests to `account.html`
 - Guests without a password get an emailed sign-in link instead, or sign up with email + password (confirmed by an emailed link)
 - The header shows a single Sign in / Sign out link
+
+**Contact** (`contact.html`)
+- General phone and email (`contact` in `js/config.js`), and every restaurant and branch with address, phone and a Book button
+- A message form (name, email, optional phone and restaurant); messages are saved in the `messages` table and emailed to `CONTACT_EMAIL`, with Reply-To set to the guest
 
 **Find by code** (`find.html`, no sign-in)
 - Look up a booking by reference + email and cancel it; linked from the header ("Find booking") and the booking confirmation
@@ -80,18 +84,21 @@ The server must run all the time and the database file must sit on a disk that s
 index.html          Guest booking page
 login.html          Shared sign-in page (guests and staff)
 find.html           Find a booking by code without signing in
+contact.html        Contact page: message form and every venue
 account.html        Client page: own bookings
 admin.html          Staff page
 css/styles.css      Styles (light and dark)
 js/config.js        Restaurant settings (shared with the server)
 js/availability.js  Slot and table allocation logic (shared with the server)
 js/store.js         Calls to the server API
-js/i18n.js          Translations (hy, ru, en) and the language switcher
+js/i18n.js          Translations (hy, ru) and the language switcher
+js/theme.js         Light / dark button; loaded in <head> to avoid a flash of the wrong colours
 js/ui.js            Shared helpers
 js/auth.js          Who is signed in; header Sign in / Sign out link
 js/app.js           Guest page logic
 js/login.js         Sign-in page logic
 js/find.js          Find-by-code page logic
+js/contact.js       Contact page logic
 js/account.js       Client page logic
 js/admin.js         Staff page logic
 server/server.js    HTTP server: pages, JSON API, daily reminders

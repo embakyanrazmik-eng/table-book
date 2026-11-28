@@ -148,4 +148,33 @@ function linkEmail(email, purpose, token, lang) {
   ]));
 }
 
-module.exports = { enabled: !!transport, SITE_URL, bookingEmail, linkEmail };
+// A contact page message, sent to the restaurant (CONTACT_EMAIL in .env) in Armenian.
+// Replying to the email answers the guest directly.
+const CONTACT_EMAIL = process.env.CONTACT_EMAIL || "";
+
+async function contactEmail(m) {
+  if (!CONTACT_EMAIL) {
+    console.log("\n[contact message, CONTACT_EMAIL not set] from " + m.name + " <" + m.email + ">\n" + m.message + "\n");
+    return;
+  }
+  const r = m.restaurantId ? availability.restaurant(m.restaurantId) : null;
+  const where = r ? (r.name.hy || "") + " · " + (r.address.hy || "") : "Ընդհանուր հարց";
+  const html = layout([
+    "<b>Նոր հաղորդագրություն կայքից</b>",
+    "<b>Անուն՝</b> " + esc(m.name) + "<br>" +
+      "<b>Էլ. փոստ՝</b> " + esc(m.email) + "<br>" +
+      (m.phone ? "<b>Հեռախոս՝</b> " + esc(m.phone) + "<br>" : "") +
+      "<b>Ռեստորան՝</b> " + esc(where),
+    esc(m.message).replace(/\n/g, "<br>"),
+  ]);
+  if (!transport) {
+    console.log("\n[email to " + CONTACT_EMAIL + "] " + "Հաղորդագրություն՝ " + m.name + "\n" + toText(html) + "\n");
+    return;
+  }
+  await transport.sendMail({
+    from: FROM, to: CONTACT_EMAIL, replyTo: m.email,
+    subject: "Հաղորդագրություն՝ " + m.name + " · " + config.restaurantName, html, text: toText(html),
+  });
+}
+
+module.exports = { enabled: !!transport, SITE_URL, bookingEmail, linkEmail, contactEmail };
