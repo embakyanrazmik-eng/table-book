@@ -331,7 +331,7 @@ TB.config = {
       ],
     },
   ],
-  // Language shown on a visitor's first visit: "hy", "ru" or "en".
+  // Language shown on a visitor's first visit: "hy" or "ru".
   // Their own choice from the switcher is remembered after that.
   defaultLanguage: "hy",
 };
