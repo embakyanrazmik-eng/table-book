@@ -69,6 +69,18 @@ db.exec(`
     password_hash TEXT,
     expires_at    INTEGER NOT NULL
   );
+
+  -- Messages from the contact page. restaurant_id is NULL for a general question.
+  CREATE TABLE IF NOT EXISTS messages (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT NOT NULL,
+    email         TEXT NOT NULL,
+    phone         TEXT NOT NULL DEFAULT '',
+    restaurant_id TEXT,
+    message       TEXT NOT NULL,
+    lang          TEXT NOT NULL DEFAULT 'hy',
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
 `);
 
 // Bookings and waitlist entries belong to a restaurant. Databases from before the restaurant
@@ -82,7 +94,7 @@ for (const table of ["bookings", "waitlist"]) {
   db.exec("CREATE INDEX IF NOT EXISTS " + table + "_restaurant_day_idx ON " + table + " (restaurant_id, day)");
 }
 
-// The occasion a guest marked the booking with (a key from js/config.js), or '' for none.
+// The occasion a guest marked the booking with (a key from src/shared/config.mjs), or '' for none.
 if (!db.prepare("SELECT name FROM pragma_table_info('bookings')").all().some((c) => c.name === "occasion")) {
   db.exec("ALTER TABLE bookings ADD COLUMN occasion TEXT NOT NULL DEFAULT ''");
 }

@@ -11,11 +11,12 @@ const path = require("node:path");
 const { ROOT, config: cfg, availability: av } = require("./shared");
 const { db, transaction, file: dbFile } = require("./db");
 const auth = require("./auth");
+const jwt = require("./jwt");
 const mail = require("./mail");
+const customers = require("./customers");
 
 const PORT = Number(process.env.PORT || 3000);
 const TRUST_PROXY = process.env.TRUST_PROXY === "1";
-const SECURE_COOKIE = mail.SITE_URL.startsWith("https://");
 const REMINDER_HOUR = Number(process.env.REMINDER_HOUR || 10);
 const LANGS = ["hy", "ru"];
 
@@ -205,9 +206,17 @@ function requireStaff(ctx) {
   if (!requireUser(ctx).isStaff) throw new HttpError(403, "staff_only");
 }
 
-function setSession(ctx, email) {
-  const { token, maxAge } = auth.createSession(email);
-  ctx.cookie = "tb_session=" + token + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + maxAge + (SECURE_COOKIE ? "; Secure" : "");
+// Signs the user in: a session row (so sign-out can revoke it) wrapped in a JWT.
+// The reply carries the token and the user; the browser keeps both in localStorage
+// and sends the token back as "Authorization: Bearer <token>".
+function signedIn(email) {
+  const { token: sid, maxAge } = auth.createSession(email);
+  const role = roleOf(email);
+  return {
+    token: jwt.sign({ sub: email, role, sid }, maxAge),
+    user: { email, role },
+    role,
+  };
 }
 
 function roleOf(email) {
@@ -220,7 +229,19 @@ route("GET", "/api/me", (ctx) => ({
   role: ctx.user ? (ctx.user.isStaff ? "staff" : "guest") : null,
 }));
 
-route("GET", "/api/taken", (ctx) => held(restaurantId(ctx.query.get("restaurant")), anyDate(ctx.query.get("date"))));
+// The restaurant names from js/config.js: [{id, name: {hy, ru}}].
+route("GET", "/api/restaurants", () => cfg.restaurants.map((r) => ({ id: r.id, name: r.name })));
+
+route("GET", "/api/taken",(ctx) => held(restaurantId(ctx.query.get("restaurant")), anyDate(ctx.query.get("date"))));
+
+// Adds the guest to the customer database. A failure here must never stop a booking.
+function rememberCustomer(g) {
+  try {
+    customers.remember(g);
+  } catch (err) {
+    console.error("saving customer failed:", err.message);
+  }
+}
 
 route("POST", "/api/bookings", (ctx) => {
   limit(ctx, "book", 30, 60);
@@ -251,6 +272,7 @@ route("POST", "/api/bookings", (ctx) => {
       .run(ref, rid, day, slot.time, partySize, table.id, fields.name, fields.phone, fields.email, fields.notes, fields.occasion, fields.lang);
     return bookingOut(db.prepare("SELECT * FROM bookings WHERE ref = ?").get(ref));
   });
+  rememberCustomer(booking);
   // A broken email setup must never stop the booking itself.
   mail.bookingEmail(booking, "confirmation").catch((err) => console.error("confirmation email failed:", err.message));
   return { ...booking, emailed: mail.enabled };
@@ -285,7 +307,26 @@ route("POST", "/api/waitlist", (ctx) => {
   const r = db.prepare(`INSERT INTO waitlist (restaurant_id, day, start_time, party_size, name, phone, email, notes)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(rid, day, time, int(w.partySize, 1, cfg.maxPartySize), text(w.name, 80, 1), phone(w.phone), optionalEmail(w.email), text(w.notes, 300));
+  rememberCustomer({ name: w.name.trim(), phone: w.phone.trim(), email: optionalEmail(w.email), lang: lang(w.lang) });
   return { id: Number(r.lastInsertRowid) };
+});
+
+// Contact page: kept in the messages table and emailed to CONTACT_EMAIL.
+route("POST", "/api/contact", (ctx) => {
+  limit(ctx, "contact", 5, 10);
+  const m = ctx.body;
+  const msg = {
+    name: text(m.name, 80, 1),
+    email: email(m.email),
+    phone: m.phone && String(m.phone).trim() ? phone(m.phone) : "",
+    restaurantId: m.restaurantId ? restaurantId(m.restaurantId) : null,
+    message: text(m.message, 2000, 1),
+    lang: lang(m.lang),
+  };
+  db.prepare("INSERT INTO messages (name, email, phone, restaurant_id, message, lang) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(msg.name, msg.email, msg.phone, msg.restaurantId, msg.message, msg.lang);
+  mail.contactEmail(msg).catch((err) => console.error("contact email failed:", err.message));
+  return { ok: true };
 });
 
 route("GET", "/api/my-bookings", (ctx) => {
@@ -300,8 +341,7 @@ route("POST", "/api/auth/signin", (ctx) => {
   const e = email(ctx.body.email);
   const user = auth.getUser(e);
   if (!auth.checkPassword(String(ctx.body.password || ""), user && user.password_hash)) throw new HttpError(401, "wrong");
-  setSession(ctx, e);
-  return { role: user.is_staff ? "staff" : "guest" };
+  return signedIn(e);
 });
 
 route("POST", "/api/auth/signup", async (ctx) => {
@@ -336,8 +376,7 @@ route("POST", "/api/auth/verify", (ctx) => {
   } else {
     db.prepare("INSERT INTO users (email) VALUES (?) ON CONFLICT (email) DO NOTHING").run(row.email);
   }
-  setSession(ctx, row.email);
-  return { role: roleOf(row.email) };
+  return signedIn(row.email);
 });
 
 route("POST", "/api/auth/password", (ctx) => {
@@ -348,7 +387,6 @@ route("POST", "/api/auth/password", (ctx) => {
 
 route("POST", "/api/auth/signout", (ctx) => {
   auth.deleteSession(ctx.token);
-  ctx.cookie = "tb_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" + (SECURE_COOKIE ? "; Secure" : "");
   return { ok: true };
 });
 
@@ -435,6 +473,60 @@ route("POST", "/api/staff/waitlist/:id/status", (ctx) => {
   return { ok: true };
 });
 
+// ----- Customers (staff only): the guest database, to get in touch -----
+
+function customerFields(b) {
+  const f = {
+    name: text(b.name, 80, 1),
+    phone: typeof b.phone === "string" && b.phone.trim() ? phone(b.phone) : "",
+    email: optionalEmail(b.email),
+    contactPref: customers.CONTACT_PREFS.includes(b.contactPref) ? b.contactPref : "",
+    lang: lang(b.lang),
+    birthday: b.birthday ? anyDate(b.birthday) : "",
+    notes: text(b.notes, 1000),
+  };
+  if (!f.phone && !f.email) throw bad("contact");
+  return f;
+}
+
+function customerId(v) {
+  return int(v, 1, Number.MAX_SAFE_INTEGER);
+}
+
+route("GET", "/api/staff/customers", (ctx) => {
+  requireStaff(ctx);
+  return customers.list();
+});
+
+route("POST", "/api/staff/customers", (ctx) => {
+  requireStaff(ctx);
+  const f = customerFields(ctx.body);
+  if (customers.emailTaken(f.email)) throw new HttpError(409, "customer_exists");
+  return customers.get(customers.create(f));
+});
+
+route("POST", "/api/staff/customers/:id", (ctx) => {
+  requireStaff(ctx);
+  const id = customerId(ctx.params.id);
+  const f = customerFields(ctx.body);
+  if (customers.emailTaken(f.email, id)) throw new HttpError(409, "customer_exists");
+  if (!customers.update(id, f)) throw new HttpError(404, "not_found");
+  return customers.get(id);
+});
+
+route("POST", "/api/staff/customers/:id/contacted", (ctx) => {
+  requireStaff(ctx);
+  const id = customerId(ctx.params.id);
+  if (!customers.markContacted(id)) throw new HttpError(404, "not_found");
+  return customers.get(id);
+});
+
+route("POST", "/api/staff/customers/:id/delete", (ctx) => {
+  requireStaff(ctx);
+  if (!customers.remove(customerId(ctx.params.id))) throw new HttpError(404, "not_found");
+  return { ok: true };
+});
+
 // ---------- HTTP plumbing ----------
 
 function readBody(req) {
@@ -455,14 +547,15 @@ function readBody(req) {
   });
 }
 
-function cookie(req, name) {
-  const m = (req.headers.cookie || "").match(new RegExp("(?:^|;\\s*)" + name + "=([^;]*)"));
-  return m ? m[1] : null;
+// The session id inside a valid "Authorization: Bearer <jwt>" header, or null.
+function bearerSession(req) {
+  const m = String(req.headers.authorization || "").match(/^Bearer\s+(\S+)$/i);
+  const payload = m && jwt.verify(m[1]);
+  return payload && typeof payload.sid === "string" ? payload.sid : null;
 }
 
-function sendJson(res, status, data, setCookie) {
+function sendJson(res, status, data) {
   const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
-  if (setCookie) headers["Set-Cookie"] = setCookie;
   res.writeHead(status, headers);
   res.end(JSON.stringify(data));
 }
@@ -475,8 +568,7 @@ async function handleApi(req, res, url) {
     ip: TRUST_PROXY && req.headers["x-forwarded-for"]
       ? String(req.headers["x-forwarded-for"]).split(",")[0].trim()
       : req.socket.remoteAddress,
-    token: cookie(req, "tb_session"),
-    cookie: null,
+    token: bearerSession(req),
   };
   try {
     const r = routes.find((x) => x.method === req.method && x.re.test(url.pathname));
@@ -493,10 +585,10 @@ async function handleApi(req, res, url) {
       }
     }
     ctx.user = auth.sessionUser(ctx.token);
-    sendJson(res, 200, await r.handler(ctx), ctx.cookie);
+    sendJson(res, 200, await r.handler(ctx));
   } catch (err) {
     if (err instanceof HttpError) {
-      sendJson(res, err.status, { error: err.code }, ctx.cookie);
+      sendJson(res, err.status, { error: err.code });
     } else {
       console.error(err);
       sendJson(res, 500, { error: "server" });
@@ -510,25 +602,29 @@ const TYPES = {
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
 };
 
-// Only the site's pages, css/, js/ and img/ are public: never server/, data/, .env or .git.
+// The built React pages (npm run build). Only files inside dist/ are ever served.
+const DIST = path.join(ROOT, "dist");
+
+// Only the built pages, assets/ and img/ are public: never server/, src/, data/, .env or .git.
 function serveStatic(req, res, pathname) {
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405).end();
     return;
   }
   const rel = pathname === "/" ? "index.html" : decodeURIComponent(pathname).replace(/^\/+/, "");
-  if (!/^([a-z0-9-]+\.html|(css|js)\/[a-z0-9.-]+\.(css|js)|[a-z0-9-]+\.(svg|png|ico)|img\/[a-z0-9-]+\.(jpe?g|png|webp|svg))$/i.test(rel)) {
+  if (!/^([a-z0-9-]+\.html|assets\/[A-Za-z0-9_.-]+\.(css|js)|[a-z0-9-]+\.(svg|png|ico)|img\/[a-z0-9-]+\.(jpe?g|png|webp|svg))$/i.test(rel)) {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
     return;
   }
-  fs.readFile(path.join(ROOT, rel), (err, data) => {
+  fs.readFile(path.join(DIST, rel), (err, data) => {
     if (err) {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
       return;
     }
     res.writeHead(200, {
       "Content-Type": TYPES[path.extname(rel).toLowerCase()] || "application/octet-stream",
-      "Cache-Control": "no-cache",
+      // Built assets have a hash in their name, so they never change and can be kept for good.
+      "Cache-Control": rel.startsWith("assets/") ? "public, max-age=31536000, immutable" : "no-cache",
     });
     res.end(req.method === "HEAD" ? undefined : data);
   });
@@ -572,4 +668,5 @@ server.listen(PORT, () => {
   console.log("Database: " + dbFile);
   console.log("Time zone: " + process.env.TZ);
   console.log(mail.enabled ? "Emails: sent over SMTP" : "Emails: SMTP not set up, printed here instead");
+  if (!fs.existsSync(path.join(DIST, "index.html"))) console.log("Pages not built yet: run `npm run build`, then reload.");
 });

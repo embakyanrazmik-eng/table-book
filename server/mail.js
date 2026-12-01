@@ -61,34 +61,12 @@ const TEXTS = {
     button_signup: "Подтвердить регистрацию",
     ignore: "Если вы не запрашивали это письмо, просто проигнорируйте его.",
   },
-  en: {
-    subject_confirmation: "Your booking is confirmed",
-    subject_reminder: "Reminder: see you tomorrow",
-    hello: "Hello {name},",
-    intro_confirmation: "Your table is booked. We look forward to seeing you!",
-    intro_reminder: "Just a reminder that we're expecting you tomorrow. If you can't make it, please cancel your booking.",
-    restaurant: "Restaurant:",
-    address: "Address:",
-    date: "Date:",
-    time: "Time:",
-    guests: "Guests:",
-    code: "Booking code:",
-    link: "To view or cancel your booking, visit {url} and use your booking code.",
-    subject_signin: "Your sign-in link",
-    intro_signin: "Click the link to sign in. It works for 1 hour.",
-    button_signin: "Sign in",
-    subject_signup: "Confirm your sign-up",
-    intro_signup: "Click the link to confirm your sign-up. It works for 1 hour.",
-    button_signup: "Confirm sign-up",
-    ignore: "If you didn't ask for this email, just ignore it.",
-  },
 };
 
-// Occasion names for the booking emails; the signs come from js/config.js.
+// Occasion names for the booking emails; the signs come from src/shared/config.mjs.
 const OCCASIONS = {
   hy: { label: "Առիթ՝", birthday: "Ծննդյան օր", anniversary: "Տարեդարձ", date: "Ռոմանտիկ ընթրիք", business: "Գործնական հանդիպում", celebration: "Տոնակատարություն" },
   ru: { label: "Повод:", birthday: "День рождения", anniversary: "Годовщина", date: "Романтический ужин", business: "Деловая встреча", celebration: "Праздник" },
-  en: { label: "Occasion:", birthday: "Birthday", anniversary: "Anniversary", date: "Romantic dinner", business: "Business meeting", celebration: "Celebration" },
 };
 
 const DATES = {
@@ -101,11 +79,6 @@ const DATES = {
     days: ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"],
     months: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
     suffix: " г.",
-  },
-  en: {
-    days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-    months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
-    suffix: "",
   },
 };
 
@@ -154,12 +127,12 @@ function bookingEmail(b, kind) {
   const tx = TEXTS[l];
   const findUrl = SITE_URL + "/find.html";
   const r = availability.restaurant(b.restaurantId);
-  const rName = r ? r.name[l] || r.name.en : config.restaurantName;
+  const rName = r ? r.name[l] || r.name.hy : config.restaurantName;
   return send(b.email, tx["subject_" + kind] + " · " + rName, layout([
     esc(tx.hello.replace("{name}", b.name)),
     esc(tx["intro_" + kind]),
     "<b>" + esc(tx.restaurant) + "</b> " + esc(rName) + "<br>" +
-      (r ? "<b>" + esc(tx.address) + "</b> " + esc(r.address[l] || r.address.en) + "<br>" : "") +
+      (r ? "<b>" + esc(tx.address) + "</b> " + esc(r.address[l] || r.address.hy) + "<br>" : "") +
       "<b>" + esc(tx.date) + "</b> " + esc(formatDate(b.date, b.lang)) + "<br>" +
       "<b>" + esc(tx.time) + "</b> " + esc(b.time) + "<br>" +
       (b.occasion && OCCASIONS[l][b.occasion]
@@ -184,4 +157,33 @@ function linkEmail(email, purpose, token, lang) {
   ]));
 }
 
-module.exports = { enabled: !!transport, SITE_URL, bookingEmail, linkEmail };
+// A contact page message, sent to the restaurant (CONTACT_EMAIL in .env) in Armenian.
+// Replying to the email answers the guest directly.
+const CONTACT_EMAIL = process.env.CONTACT_EMAIL || "";
+
+async function contactEmail(m) {
+  if (!CONTACT_EMAIL) {
+    console.log("\n[contact message, CONTACT_EMAIL not set] from " + m.name + " <" + m.email + ">\n" + m.message + "\n");
+    return;
+  }
+  const r = m.restaurantId ? availability.restaurant(m.restaurantId) : null;
+  const where = r ? (r.name.hy || "") + " · " + (r.address.hy || "") : "Ընդհանուր հարց";
+  const html = layout([
+    "<b>Նոր հաղորդագրություն կայքից</b>",
+    "<b>Անուն՝</b> " + esc(m.name) + "<br>" +
+      "<b>Էլ. փոստ՝</b> " + esc(m.email) + "<br>" +
+      (m.phone ? "<b>Հեռախոս՝</b> " + esc(m.phone) + "<br>" : "") +
+      "<b>Ռեստորան՝</b> " + esc(where),
+    esc(m.message).replace(/\n/g, "<br>"),
+  ]);
+  if (!transport) {
+    console.log("\n[email to " + CONTACT_EMAIL + "] " + "Հաղորդագրություն՝ " + m.name + "\n" + toText(html) + "\n");
+    return;
+  }
+  await transport.sendMail({
+    from: FROM, to: CONTACT_EMAIL, replyTo: m.email,
+    subject: "Հաղորդագրություն՝ " + m.name + " · " + config.restaurantName, html, text: toText(html),
+  });
+}
+
+module.exports = { enabled: !!transport, SITE_URL, bookingEmail, linkEmail, contactEmail };

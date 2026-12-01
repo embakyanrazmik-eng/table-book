@@ -7,49 +7,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;700&family=Noto+Sans:wght@400;600;700&family=Noto+Serif+Armenian:wght@600;700&family=Noto+Serif:wght@600;700&display=swap">
-  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Light or dark colours before React loads, so the page never flashes the wrong ones (see src/lib/theme.js).
+    try {
+      var c = localStorage.getItem("tablebook.theme");
+      document.documentElement.dataset.theme = c === "dark" || c === "light" ? c : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    } catch (e) {}
+  </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap">
-      <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
-      <nav>
-        <a href="index.html" data-i18n="nav.home">Գլխավոր</a>
-        <a href="login.html" id="auth-link" aria-current="page" data-i18n="nav.signInUp">Մուտք / Գրանցում</a>
-        <a href="find.html" data-i18n="nav.find">Գտնել ամրագրումը</a>
-        <a href="admin.html" id="admin-link" data-i18n="nav.staff">Ադմին վահանակ</a>
-        <button type="button" class="nav-btn hidden" id="auth-signout" data-i18n="btn.signOut">Ելք</button>
-        <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / Լեզու / Язык"></div>
-      </nav>
-    </div>
-  </header>
-
-  <main class="wrap">
-    <section class="card narrow" id="login">
-      <h2 id="login-heading" data-i18n="login.title">Մուտք</h2>
-      <p class="muted" id="login-intro" data-i18n="login.intro">Մուտք գործեք էլ. փոստով և գաղտնաբառով։</p>
-      <form id="login-form" class="login-form">
-        <label><span data-i18n="f.email">Էլ. փոստ</span>
-          <input type="email" id="login-email" required autocomplete="email">
-        </label>
-        <label><span data-i18n="f.password">Գաղտնաբառ</span>
-          <input type="password" id="login-password" required autocomplete="current-password">
-        </label>
-        <button type="submit" class="btn" id="login-submit" data-i18n="btn.signIn">Մուտք</button>
-      </form>
-      <p id="login-msg"></p>
-      <p class="small" id="link-row"><span data-i18n="login.noPassword">Գաղտնաբառ չունե՞ք։</span>
-        <button type="button" class="link-btn" id="send-link" data-i18n="acc.sendLink">Ստանալ մուտքի հղումը</button></p>
-      <p class="small"><button type="button" class="link-btn" id="mode-toggle" data-i18n="login.toSignup">Չունե՞ք հաշիվ։ Գրանցվել</button></p>
-    </section>
-  </main>
-
-  <script src="js/config.js"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/availability.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/login.js"></script>
+  <div id="root"></div>
+  <script type="module" src="/src/pages/Login.jsx"></script>
 </body>
 </html>

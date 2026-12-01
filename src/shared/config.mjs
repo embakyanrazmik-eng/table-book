@@ -1,9 +1,9 @@
-// Site and restaurant settings, shared by the pages and the server. Edit these to match your venues,
-// then restart the server (npm start).
-window.TB = window.TB || {};
-
-TB.config = {
+// Site and restaurant settings, shared by the React pages and the server. Edit these to match your venues,
+// then rebuild the pages (npm run build) and restart the server (npm start).
+export const config = {
   restaurantName: "Table & Book",
+  // General contact details on the contact page. Made up: replace them.
+  contact: { phone: "+374 10 55 00 00", email: "info@tableandbook.am" },
   // How long a table is held for one booking, in minutes.
   slotDurationMin: 120,
   // Minutes between bookable start times.
@@ -12,7 +12,7 @@ TB.config = {
   maxDaysAhead: 60,
   maxPartySize: 10,
   // Occasions a guest can mark a booking with, and the sign staff see next to it.
-  // Keys are translated in js/i18n.js (occasion.birthday, ...).
+  // Keys are translated in src/lib/i18n.js (occasion.birthday, ...).
   occasions: { birthday: "🎂", anniversary: "💍", date: "❤️", business: "💼", celebration: "🎉" },
   // Default opening hours per weekday (0 = Sunday). Each entry is [open, lastSeating].
   // An empty list means closed that day.
@@ -25,7 +25,7 @@ TB.config = {
     5: [["12:00", "14:30"], ["18:00", "22:00"]],
     6: [["12:00", "14:30"], ["18:00", "22:00"]],
   },
-  // Default tables. Area is a key translated in js/i18n.js (window, bar, hall, terrace, private).
+  // Default tables. Area is a key translated in src/lib/i18n.js (window, bar, hall, terrace, private).
   // Any other text is shown as written, in every language.
   tables: [
     { id: "T1", seats: 2, area: "window" },
@@ -45,16 +45,16 @@ TB.config = {
   // `id` is stored with every booking, so don't change it once bookings exist.
   // `city` is the main venue's city and `branches` its venues in other cities. A branch has its own
   // id, city, address and phone, and uses the restaurant's name, cuisine, photo, hours and tables
-  // unless it sets its own `hours` or `tables`. City is a key translated in js/i18n.js
+  // unless it sets its own `hours` or `tables`. City is a key translated in src/lib/i18n.js
   // (yerevan, gyumri, vanadzor, kapan, ejmiatsin, jermuk).
-  // Cuisine is a key translated in js/i18n.js (armenian, grill, fish, european, wine, georgian, italian).
-  // `image` is a photo in img/ (about 900×600); see img/CREDITS.md for where the current ones come from.
+  // Cuisine is a key translated in src/lib/i18n.js (armenian, grill, fish, european, wine, georgian, italian).
+  // `image` is a photo in public/img/ (about 900×600); see public/img/CREDITS.md for where the current ones come from.
   restaurants: [
     {
       id: "tsiran",
-      name: { hy: "Ծիրան Տուն", ru: "Циран Тун", en: "Tsiran House" },
+      name: { hy: "Ծիրան Տուն", ru: "Циран Тун" },
       cuisine: "armenian",
-      address: { hy: "Երևան, Աբովյան փ. 24", ru: "Ереван, ул. Абовяна 24", en: "24 Abovyan St, Yerevan" },
+      address: { hy: "Երևան, Աբովյան փ. 24", ru: "Ереван, ул. Абовяна 24" },
       phone: "+374 10 55 01 01",
       image: "img/tsiran.jpg",
       city: "yerevan",
@@ -62,28 +62,28 @@ TB.config = {
         {
           id: "tsiran-gyumri",
           city: "gyumri",
-          address: { hy: "Գյումրի, Ռիժկովի փ. 18", ru: "Гюмри, ул. Рыжкова 18", en: "18 Ryzhkov St, Gyumri" },
+          address: { hy: "Գյումրի, Ռիժկովի փ. 18", ru: "Гюмри, ул. Рыжкова 18" },
           phone: "+374 312 5 01 11",
         },
         {
           id: "tsiran-vanadzor",
           city: "vanadzor",
-          address: { hy: "Վանաձոր, Տիգրան Մեծի պող. 42", ru: "Ванадзор, пр. Тиграна Меца 42", en: "42 Tigran Mets Ave, Vanadzor" },
+          address: { hy: "Վանաձոր, Տիգրան Մեծի պող. 42", ru: "Ванадзор, пр. Тиграна Меца 42" },
           phone: "+374 322 5 02 12",
         },
         {
           id: "tsiran-kapan",
           city: "kapan",
-          address: { hy: "Կապան, Շահումյան փ. 7", ru: "Капан, ул. Шаумяна 7", en: "7 Shahumyan St, Kapan" },
+          address: { hy: "Կապան, Շահումյան փ. 7", ru: "Капан, ул. Шаумяна 7" },
           phone: "+374 285 5 03 13",
         },
       ],
     },
     {
       id: "lusnak",
-      name: { hy: "Լուսնակ Գրիլ", ru: "Люснак Гриль", en: "Lusnak Grill" },
+      name: { hy: "Լուսնակ Գրիլ", ru: "Люснак Гриль" },
       cuisine: "grill",
-      address: { hy: "Երևան, Թումանյան փ. 15", ru: "Ереван, ул. Туманяна 15", en: "15 Tumanyan St, Yerevan" },
+      address: { hy: "Երևան, Թումանյան փ. 15", ru: "Ереван, ул. Туманяна 15" },
       phone: "+374 10 55 02 02",
       image: "img/lusnak.jpg",
       city: "yerevan",
@@ -91,13 +91,13 @@ TB.config = {
         {
           id: "lusnak-gyumri",
           city: "gyumri",
-          address: { hy: "Գյումրի, Աբովյան փ. 103", ru: "Гюмри, ул. Абовяна 103", en: "103 Abovyan St, Gyumri" },
+          address: { hy: "Գյումրի, Աբովյան փ. 103", ru: "Гюмри, ул. Абовяна 103" },
           phone: "+374 312 5 04 14",
         },
         {
           id: "lusnak-ejmiatsin",
           city: "ejmiatsin",
-          address: { hy: "Էջմիածին, Մաշտոցի փ. 21", ru: "Эчмиадзин, ул. Маштоца 21", en: "21 Mashtots St, Etchmiadzin" },
+          address: { hy: "Էջմիածին, Մաշտոցի փ. 21", ru: "Эчмиадзин, ул. Маштоца 21" },
           phone: "+374 231 5 05 15",
         },
       ],
@@ -113,9 +113,9 @@ TB.config = {
     },
     {
       id: "sevan",
-      name: { hy: "Սևանի Ափ", ru: "Севани Ап", en: "Sevani Ap" },
+      name: { hy: "Սևանի Ափ", ru: "Севани Ап" },
       cuisine: "fish",
-      address: { hy: "Երևան, Սարյան փ. 8", ru: "Ереван, ул. Сарьяна 8", en: "8 Saryan St, Yerevan" },
+      address: { hy: "Երևան, Սարյան փ. 8", ru: "Ереван, ул. Сарьяна 8" },
       phone: "+374 10 55 03 03",
       image: "img/sevan.jpg",
       city: "yerevan",
@@ -123,13 +123,13 @@ TB.config = {
         {
           id: "sevan-vanadzor",
           city: "vanadzor",
-          address: { hy: "Վանաձոր, Բաղրամյան փ. 11", ru: "Ванадзор, ул. Баграмяна 11", en: "11 Baghramyan St, Vanadzor" },
+          address: { hy: "Վանաձոր, Բաղրամյան փ. 11", ru: "Ванадзор, ул. Баграмяна 11" },
           phone: "+374 322 5 06 16",
         },
         {
           id: "sevan-jermuk",
           city: "jermuk",
-          address: { hy: "Ջերմուկ, Շահումյան փ. 9", ru: "Джермук, ул. Шаумяна 9", en: "9 Shahumyan St, Jermuk" },
+          address: { hy: "Ջերմուկ, Շահումյան փ. 9", ru: "Джермук, ул. Шаумяна 9" },
           phone: "+374 287 5 07 17",
         },
       ],
@@ -144,9 +144,9 @@ TB.config = {
     },
     {
       id: "nrneni",
-      name: { hy: "Նռնենի Կաֆե", ru: "Кафе Нрнени", en: "Nrneni Café" },
+      name: { hy: "Նռնենի Կաֆե", ru: "Кафе Нрнени" },
       cuisine: "european",
-      address: { hy: "Երևան, Հյուսիսային պող. 5", ru: "Ереван, Северный пр. 5", en: "5 Northern Ave, Yerevan" },
+      address: { hy: "Երևան, Հյուսիսային պող. 5", ru: "Ереван, Северный пр. 5" },
       phone: "+374 10 55 04 04",
       image: "img/nrneni.jpg",
       city: "yerevan",
@@ -154,19 +154,19 @@ TB.config = {
         {
           id: "nrneni-gyumri",
           city: "gyumri",
-          address: { hy: "Գյումրի, Վարդանանց հր. 4", ru: "Гюмри, пл. Вардананц 4", en: "4 Vardanants Sq, Gyumri" },
+          address: { hy: "Գյումրի, Վարդանանց հր. 4", ru: "Гюмри, пл. Вардананц 4" },
           phone: "+374 312 5 08 18",
         },
         {
           id: "nrneni-ejmiatsin",
           city: "ejmiatsin",
-          address: { hy: "Էջմիածին, Ատարբեկյան փ. 30", ru: "Эчмиадзин, ул. Атарбекяна 30", en: "30 Atarbekyan St, Etchmiadzin" },
+          address: { hy: "Էջմիածին, Ատարբեկյան փ. 30", ru: "Эчмиадзин, ул. Атарбекяна 30" },
           phone: "+374 231 5 09 19",
         },
         {
           id: "nrneni-jermuk",
           city: "jermuk",
-          address: { hy: "Ջերմուկ, Մյասնիկյան փ. 2", ru: "Джермук, ул. Мясникяна 2", en: "2 Myasnikyan St, Jermuk" },
+          address: { hy: "Ջերմուկ, Մյասնիկյան փ. 2", ru: "Джермук, ул. Мясникяна 2" },
           phone: "+374 287 5 10 20",
         },
       ],
@@ -190,9 +190,9 @@ TB.config = {
     },
     {
       id: "areni",
-      name: { hy: "Արենի Գինետուն", ru: "Винный дом Арени", en: "Areni Wine House" },
+      name: { hy: "Արենի Գինետուն", ru: "Винный дом Арени" },
       cuisine: "wine",
-      address: { hy: "Երևան, Մաշտոցի պող. 31", ru: "Ереван, пр. Маштоца 31", en: "31 Mashtots Ave, Yerevan" },
+      address: { hy: "Երևան, Մաշտոցի պող. 31", ru: "Ереван, пр. Маштоца 31" },
       phone: "+374 10 55 05 05",
       image: "img/areni.jpg",
       city: "yerevan",
@@ -200,13 +200,13 @@ TB.config = {
         {
           id: "areni-ejmiatsin",
           city: "ejmiatsin",
-          address: { hy: "Էջմիածին, Սպանդարյան փ. 14", ru: "Эчмиадзин, ул. Спандаряна 14", en: "14 Spandaryan St, Etchmiadzin" },
+          address: { hy: "Էջմիածին, Սպանդարյան փ. 14", ru: "Эчмиадзин, ул. Спандаряна 14" },
           phone: "+374 231 5 11 21",
         },
         {
           id: "areni-kapan",
           city: "kapan",
-          address: { hy: "Կապան, Գարեգին Նժդեհի փ. 25", ru: "Капан, ул. Гарегина Нжде 25", en: "25 Garegin Nzhdeh St, Kapan" },
+          address: { hy: "Կապան, Գարեգին Նժդեհի փ. 25", ru: "Капан, ул. Гарегина Нжде 25" },
           phone: "+374 285 5 12 22",
         },
       ],
@@ -230,9 +230,9 @@ TB.config = {
     },
     {
       id: "kovkas",
-      name: { hy: "Կովկաս", ru: "Ковкас", en: "Kovkas" },
+      name: { hy: "Կովկաս", ru: "Ковкас" },
       cuisine: "georgian",
-      address: { hy: "Երևան, Պուշկինի փ. 12", ru: "Ереван, ул. Пушкина 12", en: "12 Pushkin St, Yerevan" },
+      address: { hy: "Երևան, Պուշկինի փ. 12", ru: "Ереван, ул. Пушкина 12" },
       phone: "+374 10 55 06 06",
       image: "img/kovkas.jpg",
       city: "yerevan",
@@ -240,22 +240,22 @@ TB.config = {
         {
           id: "kovkas-vanadzor",
           city: "vanadzor",
-          address: { hy: "Վանաձոր, Բաթումի փ. 6", ru: "Ванадзор, ул. Батуми 6", en: "6 Batumi St, Vanadzor" },
+          address: { hy: "Վանաձոր, Բաթումի փ. 6", ru: "Ванадзор, ул. Батуми 6" },
           phone: "+374 322 5 13 23",
         },
         {
           id: "kovkas-gyumri",
           city: "gyumri",
-          address: { hy: "Գյումրի, Գորկու փ. 57", ru: "Гюмри, ул. Горького 57", en: "57 Gorky St, Gyumri" },
+          address: { hy: "Գյումրի, Գորկու փ. 57", ru: "Гюмри, ул. Горького 57" },
           phone: "+374 312 5 14 24",
         },
       ],
     },
     {
       id: "manana",
-      name: { hy: "Մանանա Պիցցերիա", ru: "Пиццерия Манана", en: "Manana Pizzeria" },
+      name: { hy: "Մանանա Պիցցերիա", ru: "Пиццерия Манана" },
       cuisine: "italian",
-      address: { hy: "Երևան, Տերյան փ. 40", ru: "Ереван, ул. Теряна 40", en: "40 Teryan St, Yerevan" },
+      address: { hy: "Երևան, Տերյան փ. 40", ru: "Ереван, ул. Теряна 40" },
       phone: "+374 10 55 07 07",
       image: "img/manana.jpg",
       city: "yerevan",
@@ -263,19 +263,19 @@ TB.config = {
         {
           id: "manana-gyumri",
           city: "gyumri",
-          address: { hy: "Գյումրի, Շիրազի փ. 12", ru: "Гюмри, ул. Шираза 12", en: "12 Shiraz St, Gyumri" },
+          address: { hy: "Գյումրի, Շիրազի փ. 12", ru: "Гюмри, ул. Шираза 12" },
           phone: "+374 312 5 15 25",
         },
         {
           id: "manana-vanadzor",
           city: "vanadzor",
-          address: { hy: "Վանաձոր, Մյասնիկյան փ. 19", ru: "Ванадзор, ул. Мясникяна 19", en: "19 Myasnikyan St, Vanadzor" },
+          address: { hy: "Վանաձոր, Մյասնիկյան փ. 19", ru: "Ванадзор, ул. Мясникяна 19" },
           phone: "+374 322 5 16 26",
         },
         {
           id: "manana-kapan",
           city: "kapan",
-          address: { hy: "Կապան, Արամ Մանուկյանի փ. 3", ru: "Капан, ул. Арама Манукяна 3", en: "3 Aram Manukyan St, Kapan" },
+          address: { hy: "Կապան, Արամ Մանուկյանի փ. 3", ru: "Капан, ул. Арама Манукяна 3" },
           phone: "+374 285 5 17 27",
         },
       ],
@@ -300,9 +300,9 @@ TB.config = {
     },
     {
       id: "kaskad",
-      name: { hy: "Կասկադ Թերաս", ru: "Каскад Терас", en: "Kaskad Terrace" },
+      name: { hy: "Կասկադ Թերաս", ru: "Каскад Терас" },
       cuisine: "armenian",
-      address: { hy: "Երևան, Թամանյան փ. 3", ru: "Ереван, ул. Таманяна 3", en: "3 Tamanyan St, Yerevan" },
+      address: { hy: "Երևան, Թամանյան փ. 3", ru: "Ереван, ул. Таманяна 3" },
       phone: "+374 10 55 08 08",
       image: "img/kaskad.jpg",
       city: "yerevan",
@@ -310,13 +310,13 @@ TB.config = {
         {
           id: "kaskad-jermuk",
           city: "jermuk",
-          address: { hy: "Ջերմուկ, Նալբանդյան փ. 15", ru: "Джермук, ул. Налбандяна 15", en: "15 Nalbandyan St, Jermuk" },
+          address: { hy: "Ջերմուկ, Նալբանդյան փ. 15", ru: "Джермук, ул. Налбандяна 15" },
           phone: "+374 287 5 18 28",
         },
         {
           id: "kaskad-ejmiatsin",
           city: "ejmiatsin",
-          address: { hy: "Էջմիածին, Վազգեն Ա-ի փ. 8", ru: "Эчмиадзин, ул. Вазгена I 8", en: "8 Vazgen I St, Etchmiadzin" },
+          address: { hy: "Էջմիածին, Վազգեն Ա-ի փ. 8", ru: "Эчмиадзин, ул. Вазгена I 8" },
           phone: "+374 231 5 19 29",
         },
       ],

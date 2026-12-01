@@ -7,151 +7,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;700&family=Noto+Sans:wght@400;600;700&family=Noto+Serif+Armenian:wght@600;700&family=Noto+Serif:wght@600;700&display=swap">
-  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Light or dark colours before React loads, so the page never flashes the wrong ones (see src/lib/theme.js).
+    try {
+      var c = localStorage.getItem("tablebook.theme");
+      document.documentElement.dataset.theme = c === "dark" || c === "light" ? c : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    } catch (e) {}
+  </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap">
-      <a class="brand" href="index.html" id="brand">Table &amp; Book</a>
-      <nav>
-        <a href="index.html" data-i18n="nav.home">Գլխավոր</a>
-        <a href="login.html" id="auth-link" data-i18n="nav.signInUp">Մուտք / Գրանցում</a>
-        <a href="find.html" data-i18n="nav.find">Գտնել ամրագրումը</a>
-        <a href="admin.html" id="admin-link" aria-current="page" data-i18n="nav.staff">Ադմին վահանակ</a>
-        <button type="button" class="nav-btn hidden" id="admin-signout" data-i18n="btn.signOut">Ելք</button>
-        <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / Լեզու / Язык"></div>
-      </nav>
-    </div>
-  </header>
-
-  <main class="wrap wide">
-    <div class="admin-layout">
-      <!-- Left: every restaurant and city with the day's totals, shown signed in or not.
-           Right: the admin sign-in form, or after signing in the day view of the picked venue. -->
-      <!-- On phones the menu folds into this ☰ button and opens as a drawer from the left. -->
-      <button type="button" class="menu-toggle" id="menu-toggle" aria-controls="admin-menu" aria-expanded="false">
-        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="menu-toggle-text" data-i18n="menu.title">Ռեստորաններ և քաղաքներ</span>
-        <span class="menu-count zero" id="menu-toggle-count">0</span>
-      </button>
-      <div class="menu-backdrop" id="menu-backdrop" hidden></div>
-      <aside class="card admin-menu" id="admin-menu">
-        <button type="button" class="menu-close" id="menu-close" data-i18n-aria="menu.close">&times;</button>
-        <h2 data-i18n="menu.title">Ռեստորաններ և քաղաքներ</h2>
-        <p class="muted small menu-date" id="menu-date"></p>
-        <div class="menu-total" id="menu-total"></div>
-        <div class="menu-tabs" role="group" data-i18n-aria="menu.view">
-          <button type="button" class="pill small" id="menu-by-rest" aria-pressed="true" data-i18n="menu.byRestaurant">Ըստ ռեստորանի</button>
-          <button type="button" class="pill small" id="menu-by-city" aria-pressed="false" data-i18n="menu.byCity">Ըստ քաղաքի</button>
-        </div>
-        <nav class="menu-list" id="menu-list"></nav>
-      </aside>
-
-      <div class="admin-main">
-      <!-- Admin-only sign-in, separate from the guest sign-in page (login.html). -->
-      <section class="card narrow hidden" id="admin-login">
-        <h2 data-i18n="admin.loginTitle">Ադմին վահանակի մուտք</h2>
-        <p class="muted" data-i18n="admin.loginIntro">Միայն ադմինների համար։ Մուտք գործեք ադմինի էլ. փոստով և գաղտնաբառով։</p>
-        <form id="admin-login-form" class="login-form">
-          <label><span data-i18n="f.email">Էլ. փոստ</span>
-            <input type="email" id="admin-email" required autocomplete="username">
-          </label>
-          <label><span data-i18n="f.password">Գաղտնաբառ</span>
-            <input type="password" id="admin-password" required autocomplete="current-password">
-          </label>
-          <button type="submit" class="btn" id="admin-login-submit" data-i18n="btn.signIn">Մուտք</button>
-        </form>
-        <p id="admin-login-msg"></p>
-      </section>
-
-      <div id="dashboard" class="hidden">
-      <section class="card">
-        <div class="row between">
-          <div class="row">
-            <label><span data-i18n="f.restaurant">Ռեստորան</span> <select id="admin-rest"></select></label>
-            <button type="button" class="btn ghost" id="prev-day" data-i18n-aria="day.prev">&larr;</button>
-            <label><span data-i18n="f.date">Ամսաթիվ</span> <input type="date" id="admin-date"></label>
-            <button type="button" class="btn ghost" id="next-day" data-i18n-aria="day.next">&rarr;</button>
-            <button type="button" class="btn ghost" id="today" data-i18n="btn.today">Այսօր</button>
-          </div>
-          <div class="stats" id="stats"></div>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2 data-i18n="blocks.title">Փակումներ և արգելափակումներ</h2>
-        <p class="notice warn hidden" id="closed-note"></p>
-        <ul class="block-list" id="block-list"></ul>
-        <p class="muted" id="blocks-empty" data-i18n="blocks.empty">Այս օրը ոչինչ փակված չէ։</p>
-        <details class="block-add" id="block-add">
-          <summary class="btn ghost small" data-i18n="blocks.add">+ Փակել օր կամ սեղան</summary>
-          <form id="block-form" class="grid">
-            <label><span data-i18n="blocks.from">Սկսած</span> <input type="date" id="block-day-from" required></label>
-            <label><span data-i18n="blocks.to">Մինչև (ներառյալ)</span> <input type="date" id="block-day-to" required></label>
-            <label><span data-i18n="blocks.what">Ինչը</span> <select id="block-scope"></select></label>
-            <label class="check"><input type="checkbox" id="block-all-day" checked> <span data-i18n="blocks.allDay">Ամբողջ օրը</span></label>
-            <label class="block-time hidden"><span data-i18n="blocks.timeFrom">Ժամը սկսած</span> <input type="time" id="block-time-from" step="1800"></label>
-            <label class="block-time hidden"><span data-i18n="blocks.timeTo">Մինչև ժամը</span> <input type="time" id="block-time-to" step="1800"></label>
-            <label class="full"><span><span data-i18n="blocks.reason">Պատճառ</span> <span class="muted" data-i18n="f.optional">(ըստ ցանկության)</span></span>
-              <input type="text" id="block-reason" maxlength="200" data-i18n-placeholder="blocks.reasonPh">
-            </label>
-            <div class="actions full">
-              <button type="submit" class="btn" data-i18n="blocks.save">Պահպանել</button>
-            </div>
-          </form>
-          <p class="error hidden" id="block-msg"></p>
-        </details>
-      </section>
-
-      <section class="card">
-        <h2 data-i18n="timeline.title">Սրահի ժամանակացույց</h2>
-        <div class="timeline-scroll"><div id="timeline" class="timeline"></div></div>
-      </section>
-
-      <section class="card">
-        <h2 data-i18n="bookings.title">Ամրագրումներ</h2>
-        <div class="table-scroll">
-          <table class="list">
-            <thead>
-              <tr>
-                <th data-i18n="th.time">Ժամ</th><th data-i18n="th.code">Կոդ</th><th data-i18n="f.name">Անուն</th>
-                <th data-i18n="f.guests">Հյուրեր</th><th data-i18n="th.table">Սեղան</th><th data-i18n="th.contact">Կոնտակտ</th>
-                <th data-i18n="f.notes">Նշումներ</th><th data-i18n="th.status">Կարգավիճակ</th><th></th>
-              </tr>
-            </thead>
-            <tbody id="rows"></tbody>
-          </table>
-        </div>
-        <p class="muted" id="empty" data-i18n="bookings.empty">Այս օրվա համար ամրագրումներ չկան։</p>
-      </section>
-
-      <section class="card">
-        <h2 data-i18n="wl.title">Սպասման ցուցակ</h2>
-        <div class="table-scroll">
-          <table class="list">
-            <thead>
-              <tr>
-                <th data-i18n="wl.time">Ցանկալի ժամ</th><th data-i18n="f.name">Անուն</th><th data-i18n="f.guests">Հյուրեր</th>
-                <th data-i18n="th.contact">Կոնտակտ</th><th data-i18n="f.notes">Նշումներ</th><th data-i18n="wl.freeTable">Ազատ սեղան</th>
-                <th data-i18n="th.status">Կարգավիճակ</th><th></th>
-              </tr>
-            </thead>
-            <tbody id="wl-rows"></tbody>
-          </table>
-        </div>
-        <p class="muted" id="wl-empty" data-i18n="wl.empty">Այս օրվա համար սպասողներ չկան։</p>
-      </section>
-      </div>
-      </div>
-    </div>
-  </main>
-
-  <script src="js/config.js"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/availability.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/admin.js"></script>
+  <div id="root"></div>
+  <script type="module" src="/src/pages/Admin.jsx"></script>
 </body>
 </html>
