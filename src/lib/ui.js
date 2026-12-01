@@ -1,6 +1,7 @@
 // Small text helpers shared by the guest and staff pages. They read the current language,
 // so a component that calls useLang() redraws them after a switch.
 import * as av from "../shared/availability.mjs";
+import { config } from "../shared/config.mjs";
 import { getLang, has, t } from "./i18n.js";
 
 export function formatDate(date) {
@@ -38,6 +39,13 @@ export function statusLabel(status) {
 // Table areas in config.mjs are keys like "window"; unknown names are shown as written.
 export function areaName(area) {
   return named("area.", area);
+}
+
+// An occasion key from config.mjs as its sign and name, e.g. "🎂 Ծննդյան օր".
+export function occasionLabel(key) {
+  const sign = config.occasions[key];
+  const name = named("occasion.", key);
+  return sign ? sign + " " + name : name;
 }
 
 // Cities in config.mjs are keys like "gyumri", translated in i18n.js; others are shown as written.

@@ -4,7 +4,7 @@ import { config } from "../shared/config.mjs";
 import * as av from "../shared/availability.mjs";
 import { t } from "../lib/i18n.js";
 import * as store from "../lib/store.js";
-import { atTime, guests, local, statusLabel } from "../lib/ui.js";
+import { atTime, guests, local, occasionLabel, statusLabel } from "../lib/ui.js";
 import Layout from "../components/Layout.jsx";
 import { mount } from "../main.jsx";
 
@@ -18,6 +18,7 @@ function BookingBox({ b, onCancel }) {
       </p>
       <p><strong>{atTime(b.date, b.time)}</strong> · {guests(b.partySize)}</p>
       <p>{t("lbl.name")} {b.name}</p>
+      {b.occasion && <p>{t("lbl.occasion")} {occasionLabel(b.occasion)}</p>}
       {b.notes && <p>{t("lbl.notes")} {b.notes}</p>}
       <p>{t("lbl.status")} <span className={"badge " + b.status}>{statusLabel(b.status)}</span></p>
       {b.status !== "cancelled" && <button type="button" className="btn danger" onClick={onCancel}>{t("btn.cancelBooking")}</button>}

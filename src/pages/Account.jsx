@@ -4,7 +4,7 @@ import { config } from "../shared/config.mjs";
 import * as av from "../shared/availability.mjs";
 import { t } from "../lib/i18n.js";
 import * as store from "../lib/store.js";
-import { atTime, guests, restaurantName, statusLabel } from "../lib/ui.js";
+import { atTime, guests, occasionLabel, restaurantName, statusLabel } from "../lib/ui.js";
 import Layout from "../components/Layout.jsx";
 import Message from "../components/Message.jsx";
 import { mount } from "../main.jsx";
@@ -14,7 +14,7 @@ function BookingItem({ b, today, onCancel }) {
   return (
     <div className="booking-box">
       <p><strong>{restaurantName(b.restaurantId)}</strong></p>
-      <p>{atTime(b.date, b.time)} · {guests(b.partySize)}</p>
+      <p>{atTime(b.date, b.time)} · {guests(b.partySize)}{b.occasion && " · " + occasionLabel(b.occasion)}</p>
       <p className="small muted">{t("lbl.code")} <span className="mono">{b.ref}</span>{b.notes ? " · " + b.notes : ""}</p>
       <p><span className={"badge " + b.status}>{statusLabel(b.status)}</span></p>
       {b.status === "confirmed" && b.date >= today && (

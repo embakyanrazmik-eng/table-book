@@ -84,7 +84,7 @@ export async function create(booking) {
   try {
     return await api("bookings", booking);
   } catch (err) {
-    if (err.code === "slot_taken") throw new SlotTakenError();
+    if (err.code === "slot_taken" || err.code === "closed") throw new SlotTakenError();
     throw err;
   }
 }
@@ -211,4 +211,18 @@ export async function deleteCustomer(id) {
 
 export async function setWaitlistStatus(id, status) {
   await api("staff/waitlist/" + id + "/status", { status });
+}
+
+// Staff closures and table blocks covering a day: {id, dateFrom, dateTo, from, to, area, tableId, reason}.
+export function blocksForDate(restaurantId, date) {
+  return api("staff/blocks" + q(restaurantId, date));
+}
+
+// {restaurantId, dateFrom, dateTo, from, to, area, tableId, reason}; empty fields mean whole day / every table.
+export async function addBlock(block) {
+  return (await api("staff/blocks", block)).id;
+}
+
+export async function removeBlock(id) {
+  await api("staff/blocks/" + id + "/delete", {});
 }

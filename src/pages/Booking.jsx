@@ -4,12 +4,12 @@ import { config as cfg } from "../shared/config.mjs";
 import * as av from "../shared/availability.mjs";
 import { getLang, t } from "../lib/i18n.js";
 import * as store from "../lib/store.js";
-import { atTime, cityName, cuisineName, formatDate, guests, local, restaurantName, telHref } from "../lib/ui.js";
+import { areaName, atTime, cityName, cuisineName, formatDate, guests, local, occasionLabel, restaurantName, telHref } from "../lib/ui.js";
 import Layout from "../components/Layout.jsx";
 import { mount } from "../main.jsx";
 
 const PHONE_PATTERN = "[0-9+\\(\\)\\-\\s]{6,20}";
-const EMPTY_DETAILS = { name: "", phone: "", email: "", notes: "" };
+const EMPTY_DETAILS = { name: "", phone: "", email: "", occasion: "", notes: "" };
 const EMPTY_WAITLIST = { time: "", name: "", phone: "", email: "", notes: "" };
 
 // Small line icons for the restaurant cards.
@@ -139,6 +139,8 @@ function BookingPage() {
   });
   const [date, setDate] = useState(limits.min);
   const [party, setParty] = useState(2);
+  // Seating area the guest wants ("" = any). Only offered when the venue has more than one.
+  const [areaPick, setAreaPick] = useState("");
   // "slots", "details", "waitlist", "waitlistDone" or "confirmation".
   const [step, setStep] = useState("slots");
   const [selectedTime, setSelectedTime] = useState(null);
@@ -155,6 +157,9 @@ function BookingPage() {
 
   const dateOk = !!date && date >= limits.min && date <= limits.max;
   const open = rid && dateOk && av.startTimes(rid, date).length > 0;
+  const areas = rid ? av.areas(rid) : [];
+  // An area the current venue doesn't have (after switching branch) counts as "any".
+  const area = areas.includes(areaPick) ? areaPick : null;
 
   // Reads the day's held tables; a slow answer for an old date never overwrites a newer one.
   useEffect(() => {
@@ -208,7 +213,9 @@ function BookingPage() {
     history.replaceState(null, "", location.pathname);
   }
 
-  const slots = open && taken.status === "ok" ? av.slots(rid, date, party, taken.held) : [];
+  // Closed by the staff for the whole day (holiday, private event...): nothing to book or wait for.
+  const closedDay = taken.status === "ok" && av.isClosed(taken.held);
+  const slots = open && taken.status === "ok" && !closedDay ? av.slots(rid, date, party, taken.held, area) : [];
   const free = slots.filter((s) => s.available).length;
   const allPast = slots.length > 0 && slots.every((s) => s.past);
 
@@ -217,9 +224,13 @@ function BookingPage() {
   else if (!open) slotsMsg = t("msg.closed", { date: formatDate(date) });
   else if (taken.status === "loading") slotsMsg = t("msg.loading");
   else if (taken.status === "network") slotsMsg = t("msg.network");
+  else if (closedDay) slotsMsg = t("msg.closedDay", { date: formatDate(date) });
   else if (free) slotsMsg = formatDate(date) + " · " + guests(party);
   else if (allPast) slotsMsg = t("msg.noneLeftToday");
+  else if (area) slotsMsg = t("msg.fullyBookedArea", { guests: guests(party), area: areaName(area) });
   else slotsMsg = t("msg.fullyBooked", { guests: guests(party) });
+
+  const summary = atTime(date, selectedTime) + " · " + guests(party) + (area ? " · " + areaName(area) : "");
 
   function chooseTime(time) {
     setSelectedTime(time);
@@ -285,13 +296,15 @@ function BookingPage() {
       phone: details.phone.trim(),
       email: details.email.trim().toLowerCase(),
       notes: details.notes.trim(),
+      occasion: details.occasion,
+      area,
       // Confirmation and reminder emails are written in this language.
       lang: getLang(),
     };
     let saved;
     try {
       // Fresh availability, in case the slot was taken since the list was drawn.
-      const table = av.findTable(rid, selectedTime, party, await store.taken(rid, date));
+      const table = av.findTable(rid, selectedTime, party, await store.taken(rid, date), area);
       if (!table) throw new store.SlotTakenError();
       saved = await store.create({ ...fields, tableId: table.id });
     } catch (err) {
@@ -346,6 +359,15 @@ function BookingPage() {
                     {Array.from({ length: cfg.maxPartySize }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{guests(n)}</option>)}
                   </select>
                 </label>
+                {/* A venue with a single area has nothing to choose. */}
+                {areas.length > 1 && (
+                  <label><span>{t("f.area")}</span>
+                    <select value={area || ""} onChange={(e) => setAreaPick(e.target.value)}>
+                      <option value="">{t("area.any")}</option>
+                      {areas.map((a) => <option key={a} value={a}>{areaName(a)}</option>)}
+                    </select>
+                  </label>
+                )}
               </form>
 
               <div>
@@ -415,7 +437,7 @@ function BookingPage() {
           {step === "details" && (
             <form autoComplete="on" onSubmit={submitBooking}>
               <h2 className="step-title">{t("details.title")}</h2>
-              <p className="summary">{atTime(date, selectedTime) + " · " + guests(party)}</p>
+              <p className="summary">{summary}</p>
               <div className="grid">
                 <label><span>{t("f.name")}</span>
                   <input type="text" name="name" ref={nameRef} required maxLength={80} {...setD("name")} />
@@ -425,6 +447,12 @@ function BookingPage() {
                 </label>
                 <label className="full"><span>{t("f.email")}</span>
                   <input type="email" name="email" required {...setD("email")} />
+                </label>
+                <label className="full"><span>{t("f.occasion")} {optional}</span>
+                  <select {...setD("occasion")}>
+                    <option value="">{t("occasion.none")}</option>
+                    {Object.keys(cfg.occasions).map((k) => <option key={k} value={k}>{occasionLabel(k)}</option>)}
+                  </select>
                 </label>
                 <label className="full"><span>{t("f.requests")} {optional}</span>
                   <textarea rows={3} maxLength={300} placeholder={t("f.requestsPh")} {...setD("notes")} />
@@ -452,6 +480,7 @@ function Confirmation({ booking, onNew }) {
       <h2>{t("conf.title")}</h2>
       <p><strong>{r ? local(r.name) + " · " + local(r.address) : restaurantName(booking.restaurantId)}</strong></p>
       <p>{t("conf.text", { name: booking.name, date: formatDate(booking.date), time: booking.time, guests: guests(booking.partySize) })}</p>
+      {booking.occasion && <p>{occasionLabel(booking.occasion)}</p>}
       <p><span>{t("conf.refLabel")}</span> <strong className="ref">{booking.ref}</strong></p>
       <p className="muted"><span>{t("conf.keep")}</span> <a href="find.html">{t("lookup.title")}</a></p>
       {booking.emailed && <p className="notice">{t("conf.emailed", { email: booking.email })}</p>}

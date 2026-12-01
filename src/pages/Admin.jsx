@@ -7,7 +7,7 @@ import * as av from "../shared/availability.mjs";
 import { t } from "../lib/i18n.js";
 import * as auth from "../lib/auth.js";
 import * as store from "../lib/store.js";
-import { areaName, cityName, formatDate, local, restaurantName, statusLabel, storage, telHref } from "../lib/ui.js";
+import { areaName, cityName, formatDate, local, occasionLabel, restaurantName, statusLabel, storage, telHref } from "../lib/ui.js";
 import Layout from "../components/Layout.jsx";
 import StaffSignIn from "../components/StaffSignIn.jsx";
 import { mount } from "../main.jsx";
@@ -148,14 +148,163 @@ function AdminMenu({ date, current, summary, drawerOpen, setDrawer, onPick }) {
 
 // ----- Day view on the right -----
 
+// Held entries {time, until, tableId} for the staff blocks, as the server builds them for guests.
+function blockHeld(rid, blocks) {
+  const out = [];
+  for (const b of blocks) {
+    for (const tb of av.restaurant(rid).tables) {
+      if (b.tableId ? tb.id !== b.tableId : b.area && tb.area !== b.area) continue;
+      out.push({ time: b.from || "00:00", until: b.to || "24:00", tableId: tb.id, block: b });
+    }
+  }
+  return out;
+}
+
+// A whole-day block on every table closes the venue for guests.
+function closesVenue(b) {
+  return !b.from && !b.to && !b.area && !b.tableId;
+}
+
 // Free table for a waitlist entry right now, e.g. "19:30 · T5", or "" if none.
-function freeTableFor(rid, date, w, active) {
-  const held = active.map((b) => ({ time: b.time, tableId: b.tableId }));
+function freeTableFor(rid, date, w, active, blocked) {
+  const held = active.map((b) => ({ time: b.time, tableId: b.tableId })).concat(blocked);
   const slot = av.slots(rid, date, w.partySize, held).find((s) => s.available && (!w.time || s.time === w.time));
   return slot ? slot.time + " · " + av.findTable(rid, slot.time, w.partySize, held).id : "";
 }
 
-function Timeline({ rid, date, bookings }) {
+function blockWhat(b) {
+  if (b.tableId) return t("blocks.table", { id: b.tableId });
+  if (b.area) return t("blocks.area", { area: areaName(b.area) });
+  return t("blocks.whole");
+}
+
+function blockWhen(b) {
+  const days = b.dateFrom === b.dateTo ? "" : formatDate(b.dateFrom) + " – " + formatDate(b.dateTo) + " · ";
+  return days + (b.from || b.to ? (b.from || "00:00") + "–" + (b.to || "24:00") : t("blocks.allDay"));
+}
+
+const EMPTY_BLOCK = { dateFrom: "", dateTo: "", scope: "", allDay: true, from: "", to: "", reason: "" };
+
+// Closures and table blocks for the day shown, and the form that adds one.
+function Blocks({ rid, date, blocks, bookingCount, onChanged }) {
+  const [form, setForm] = useState(EMPTY_BLOCK);
+  const [open, setOpen] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const closed = blocks.some(closesVenue);
+  const set = (k) => ({ value: form[k], onChange: (e) => setForm((f) => ({ ...f, [k]: e.target.value })) });
+
+  // Opening the form starts it on the day shown.
+  function toggle(e) {
+    const isOpen = e.currentTarget.open;
+    setOpen(isOpen);
+    if (isOpen) {
+      setForm((f) => ({ ...f, dateFrom: date, dateTo: date }));
+      setMsg("");
+    }
+  }
+
+  async function remove(id) {
+    if (!confirm(t("blocks.confirmRemove"))) return;
+    try {
+      await store.removeBlock(id);
+    } catch (err) {
+      console.error(err);
+      alert(t("msg.network"));
+    }
+    onChanged();
+  }
+
+  async function add(e) {
+    e.preventDefault();
+    const block = {
+      restaurantId: rid,
+      dateFrom: form.dateFrom,
+      dateTo: form.dateTo,
+      from: form.allDay ? null : form.from || null,
+      to: form.allDay ? null : form.to || null,
+      area: form.scope.startsWith("area:") ? form.scope.slice(5) : null,
+      tableId: form.scope.startsWith("table:") ? form.scope.slice(6) : null,
+      reason: form.reason.trim(),
+    };
+    setMsg("");
+    if (block.dateTo < block.dateFrom || (block.from && block.to && block.to <= block.from)) {
+      setMsg(t("blocks.badRange"));
+      return;
+    }
+    setBusy(true);
+    try {
+      await store.addBlock(block);
+    } catch (err) {
+      console.error(err);
+      setMsg(t("msg.network"));
+      return;
+    } finally {
+      setBusy(false);
+    }
+    setForm((f) => ({ ...f, reason: "" }));
+    setOpen(false);
+    onChanged();
+  }
+
+  // An area or table picked at another venue is not offered here, so it falls back to the whole venue.
+  const scopes = [
+    { value: "", label: t("blocks.whole") },
+    ...av.areas(rid).map((a) => ({ value: "area:" + a, label: t("blocks.area", { area: areaName(a) }) })),
+    ...av.restaurant(rid).tables.map((tb) => ({
+      value: "table:" + tb.id,
+      label: t("blocks.table", { id: tb.id }) + " · " + t("seats", { n: tb.seats }) + " · " + areaName(tb.area),
+    })),
+  ];
+  const scope = scopes.some((s) => s.value === form.scope) ? form.scope : "";
+
+  return (
+    <section className="card">
+      <h2>{t("blocks.title")}</h2>
+      {closed && <p className="notice warn">{t("blocks.closedNote", { n: bookingCount })}</p>}
+      {blocks.length > 0 && (
+        <ul className="block-list">
+          {blocks.map((b) => (
+            <li key={b.id} className="block-item">
+              <span><strong>{blockWhat(b)}</strong> · {blockWhen(b)}{b.reason && <span className="muted"> — {b.reason}</span>}</span>
+              <ActionButton cls="ghost" onClick={() => remove(b.id)}>{t("blocks.remove")}</ActionButton>
+            </li>
+          ))}
+        </ul>
+      )}
+      {blocks.length === 0 && <p className="muted">{t("blocks.empty")}</p>}
+      <details className="block-add" open={open} onToggle={toggle}>
+        <summary className="btn ghost small">{t("blocks.add")}</summary>
+        <form className="grid" onSubmit={add}>
+          <label><span>{t("blocks.from")}</span> <input type="date" required {...set("dateFrom")} /></label>
+          <label><span>{t("blocks.to")}</span> <input type="date" required {...set("dateTo")} /></label>
+          <label><span>{t("blocks.what")}</span>
+            <select value={scope} onChange={(e) => setForm((f) => ({ ...f, scope: e.target.value }))}>
+              {scopes.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </select>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={form.allDay} onChange={(e) => setForm((f) => ({ ...f, allDay: e.target.checked }))} />
+            <span>{t("blocks.allDay")}</span>
+          </label>
+          {!form.allDay && <>
+            <label><span>{t("blocks.timeFrom")}</span> <input type="time" step="1800" {...set("from")} /></label>
+            <label><span>{t("blocks.timeTo")}</span> <input type="time" step="1800" {...set("to")} /></label>
+          </>}
+          <label className="full"><span>{t("blocks.reason")} <span className="muted">{t("f.optional")}</span></span>
+            <input type="text" maxLength={200} placeholder={t("blocks.reasonPh")} {...set("reason")} />
+          </label>
+          <div className="actions full">
+            <button type="submit" className="btn" disabled={busy}>{t("blocks.save")}</button>
+          </div>
+        </form>
+        {msg && <p className="error">{msg}</p>}
+      </details>
+    </section>
+  );
+}
+
+function Timeline({ rid, date, bookings, blocked }) {
   const times = av.startTimes(rid, date);
   if (times.length === 0) return <p className="muted">{t("timeline.closed")}</p>;
   const start = times[0];
@@ -174,10 +323,22 @@ function Timeline({ rid, date, bookings }) {
         <div key={table.id} className="tl-row">
           <div className="tl-label">{table.id} <span className="muted small">{t("seats", { n: table.seats })} · {areaName(table.area)}</span></div>
           <div className="tl-track">
+            {/* Staff blocks first, clipped to the opening hours, so bookings draw on top of them. */}
+            {blocked.filter((h) => h.tableId === table.id).map((h) => {
+              const s = Math.max(start, av.toMin(h.time));
+              const e = Math.min(end, av.toMin(h.until));
+              if (e <= s) return null;
+              const label = h.block.reason || t("blocks.blocked");
+              return (
+                <div key={"block" + h.block.id} className="tl-block tl-held" title={label}
+                  style={{ left: pct(s), width: ((e - s) / span) * 100 + "%" }}>{label}</div>
+              );
+            })}
             {bookings.filter((b) => b.tableId === table.id).map((b) => (
-              <div key={b.ref} className={"tl-block " + b.status} title={b.time + " " + b.name + " (" + b.partySize + ")"}
+              <div key={b.ref} className={"tl-block " + b.status}
+                title={b.time + " " + b.name + " (" + b.partySize + ")" + (b.occasion ? " · " + occasionLabel(b.occasion) : "")}
                 style={{ left: pct(av.toMin(b.time)), width: (cfg.slotDurationMin / span) * 100 + "%" }}>
-                {b.time} {b.name} · {b.partySize}
+                {b.occasion && (cfg.occasions[b.occasion] || "") + " "}{b.time} {b.name} · {b.partySize}
               </div>
             ))}
           </div>
@@ -202,7 +363,7 @@ function BookingRows({ bookings, onChanged }) {
     <tr key={b.ref} className={b.status}>
       <td>{b.time}</td>
       <td className="mono">{b.ref}</td>
-      <td>{b.name}</td>
+      <td>{b.name}{b.occasion && <><br /><span className="occasion">{occasionLabel(b.occasion)}</span></>}</td>
       <td>{b.partySize}</td>
       <td>{b.tableId}</td>
       <td className="small">{b.phone}<br />{b.email}</td>
@@ -219,7 +380,7 @@ function BookingRows({ bookings, onChanged }) {
   ));
 }
 
-function WaitlistRows({ rid, date, waitlist, active, onChanged }) {
+function WaitlistRows({ rid, date, waitlist, active, blocked, onChanged }) {
   // Open entries first, oldest first within each group.
   const done = (w) => w.status === "booked" || w.status === "removed";
   const list = waitlist.slice().sort((a, b) => done(a) - done(b) || String(a.createdAt).localeCompare(String(b.createdAt)));
@@ -235,7 +396,7 @@ function WaitlistRows({ rid, date, waitlist, active, onChanged }) {
   }
 
   return list.map((w) => {
-    const free = done(w) ? "" : freeTableFor(rid, date, w, active);
+    const free = done(w) ? "" : freeTableFor(rid, date, w, active, blocked);
     const btn = (status, key, cls) => <ActionButton cls={cls} onClick={() => set(w.id, status)}>{t(key)}</ActionButton>;
     return (
       <tr key={w.id} className={"wl-" + w.status}>
@@ -265,6 +426,8 @@ function Dashboard({ rid, setRid, date, setDate, day, onChanged }) {
 
   const all = day && !day.error ? day.bookings.slice().sort((a, b) => a.time.localeCompare(b.time)) : [];
   const waitlist = day && !day.error ? day.waitlist : [];
+  const blocks = day && !day.error ? day.blocks : [];
+  const blocked = blockHeld(rid, blocks);
   const active = all.filter((b) => b.status !== "cancelled");
   const covers = active.reduce((n, b) => n + b.partySize, 0);
   const waiting = waitlist.filter((w) => w.status === "waiting" || w.status === "contacted").length;
@@ -298,9 +461,11 @@ function Dashboard({ rid, setRid, date, setDate, day, onChanged }) {
         </div>
       </section>
 
+      {day && !day.error && <Blocks rid={rid} date={date} blocks={blocks} bookingCount={active.length} onChanged={onChanged} />}
+
       <section className="card">
         <h2>{t("timeline.title")}</h2>
-        <div className="timeline-scroll"><div className="timeline">{day && !day.error && <Timeline rid={rid} date={date} bookings={active} />}</div></div>
+        <div className="timeline-scroll"><div className="timeline">{day && !day.error && <Timeline rid={rid} date={date} bookings={active} blocked={blocked} />}</div></div>
       </section>
 
       <section className="card">
@@ -331,7 +496,7 @@ function Dashboard({ rid, setRid, date, setDate, day, onChanged }) {
                 <th>{t("th.status")}</th><th></th>
               </tr>
             </thead>
-            <tbody><WaitlistRows rid={rid} date={date} waitlist={waitlist} active={active} onChanged={onChanged} /></tbody>
+            <tbody><WaitlistRows rid={rid} date={date} waitlist={waitlist} active={active} blocked={blocked} onChanged={onChanged} /></tbody>
           </table>
         </div>
         {waitlist.length === 0 && <p className="muted">{t("wl.empty")}</p>}
@@ -377,10 +542,10 @@ function AdminPage() {
   useEffect(() => {
     if (!signedIn || !date || !rid) return;
     let current = true;
-    Promise.all([store.listForDate(rid, date), store.waitlistForDate(rid, date), store.summary(date)]).then(
-      ([bookings, waitlist, data]) => {
+    Promise.all([store.listForDate(rid, date), store.waitlistForDate(rid, date), store.summary(date), store.blocksForDate(rid, date)]).then(
+      ([bookings, waitlist, data, blocks]) => {
         if (!current) return;
-        setDay({ bookings, waitlist });
+        setDay({ bookings, waitlist, blocks });
         setSummary({ date, data });
       },
       (err) => {
