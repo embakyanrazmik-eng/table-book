@@ -1,6 +1,6 @@
 // Find a booking by code and email without signing in, and cancel it.
 (function () {
-  const { $, esc, formatDate, guests, statusLabel, local } = TB.ui;
+  const { $, esc, formatDate, guests, statusLabel, local, occasionLabel } = TB.ui;
   const { t } = TB.i18n;
   const cfg = TB.config;
 
@@ -38,6 +38,7 @@
         (r ? '<br><span class="small muted">' + esc(local(r.address)) + "</span>" : "") + "</p>" +
       "<p><strong>" + esc(t("atTime", { date: formatDate(b.date), time: b.time })) + "</strong> · " + esc(guests(b.partySize)) + "</p>" +
       "<p>" + esc(t("lbl.name")) + " " + esc(b.name) + "</p>" +
+      (b.occasion ? "<p>" + esc(t("lbl.occasion")) + " " + esc(occasionLabel(b.occasion)) + "</p>" : "") +
       (b.notes ? "<p>" + esc(t("lbl.notes")) + " " + esc(b.notes) + "</p>" : "") +
       "<p>" + esc(t("lbl.status")) + ' <span class="badge ' + esc(b.status) + '">' + esc(statusLabel(b.status)) + "</span></p>" +
       (cancelled ? "" : '<button type="button" class="btn danger" id="cancel-btn">' + esc(t("btn.cancelBooking")) + "</button>") +

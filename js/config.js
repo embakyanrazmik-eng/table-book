@@ -11,6 +11,9 @@ TB.config = {
   // How far ahead guests may book, in days.
   maxDaysAhead: 60,
   maxPartySize: 10,
+  // Occasions a guest can mark a booking with, and the sign staff see next to it.
+  // Keys are translated in js/i18n.js (occasion.birthday, ...).
+  occasions: { birthday: "🎂", anniversary: "💍", date: "❤️", business: "💼", celebration: "🎉" },
   // Default opening hours per weekday (0 = Sunday). Each entry is [open, lastSeating].
   // An empty list means closed that day.
   hours: {
@@ -328,7 +331,7 @@ TB.config = {
       ],
     },
   ],
-  // Language shown on a visitor's first visit: "hy", "ru" or "en".
+  // Language shown on a visitor's first visit: "hy" or "ru".
   // Their own choice from the switcher is remembered after that.
   defaultLanguage: "hy",
 };

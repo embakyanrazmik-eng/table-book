@@ -1,6 +1,6 @@
 // Guest booking page: pick a restaurant, then a day, party size and time.
 (function () {
-  const { $, esc, formatDate, guests, local, restaurantName, cuisineName, cityName } = TB.ui;
+  const { $, esc, formatDate, guests, local, restaurantName, cuisineName, cityName, areaName, occasionLabel } = TB.ui;
   const { t } = TB.i18n;
   const av = TB.availability;
   const cfg = TB.config;
@@ -32,8 +32,12 @@
       $("party").add(new Option("", n, false, n === 2));
     }
 
+    $("occasion").add(new Option("", ""));
+    for (const key of Object.keys(cfg.occasions)) $("occasion").add(new Option("", key));
+
     $("date").addEventListener("change", renderSlots);
     $("party").addEventListener("change", renderSlots);
+    $("area").addEventListener("change", renderSlots);
     $("search-form").addEventListener("submit", (e) => e.preventDefault());
     $("details-form").addEventListener("submit", submitBooking);
     $("back-btn").addEventListener("click", showSlots);
@@ -57,6 +61,24 @@
   function drawStaticTexts() {
     document.title = t("page.title") + " · " + cfg.restaurantName;
     for (const opt of $("party").options) opt.text = guests(Number(opt.value));
+    for (const opt of $("area").options) opt.text = opt.value ? areaName(opt.value) : t("area.any");
+    for (const opt of $("occasion").options) opt.text = opt.value ? occasionLabel(opt.value) : t("occasion.none");
+  }
+
+  // The venue's seating areas, plus "Any". Hidden for a venue with a single area.
+  function fillAreas() {
+    const select = $("area");
+    const keep = select.value;
+    const list = av.areas(rid);
+    select.innerHTML = "";
+    select.add(new Option(t("area.any"), ""));
+    for (const a of list) select.add(new Option(areaName(a), a));
+    select.value = list.includes(keep) ? keep : "";
+    $("area-field").classList.toggle("hidden", list.length < 2);
+  }
+
+  function area() {
+    return $("area").value || null;
   }
 
   // Today's seating hours, e.g. "12:00–14:30, 18:00–22:00".
@@ -163,6 +185,7 @@
 
   function chooseRestaurant(id) {
     rid = id;
+    fillAreas();
     drawRestaurantHead();
     document.body.classList.add("booking-mode");
     $("rest-unknown").classList.add("hidden");
@@ -204,7 +227,7 @@
   }
 
   function summaryText(time) {
-    return atTime($("date").value, time) + " · " + guests(partySize());
+    return atTime($("date").value, time) + " · " + guests(partySize()) + (area() ? " · " + areaName(area()) : "");
   }
 
   // A guest signed in on the client page shouldn't have to retype their address.
@@ -254,7 +277,13 @@
     }
     if (id !== renderId) return;
 
-    const slots = av.slots(r, date, partySize(), held);
+    // Closed by the staff for the whole day (holiday, private event...): nothing to book or wait for.
+    if (av.isClosed(held)) {
+      $("slots-msg").textContent = t("msg.closedDay", { date: formatDate(date) });
+      return;
+    }
+
+    const slots = av.slots(r, date, partySize(), held, area());
     lastSlots = slots;
     const open = slots.filter((s) => s.available).length;
     // Nothing to wait for once every time today has passed.
@@ -264,6 +293,8 @@
       $("slots-msg").textContent = formatDate(date) + " · " + guests(partySize());
     } else if (slots.every((s) => s.past)) {
       $("slots-msg").textContent = t("msg.noneLeftToday");
+    } else if (area()) {
+      $("slots-msg").textContent = t("msg.fullyBookedArea", { guests: guests(partySize()), area: areaName(area()) });
     } else {
       $("slots-msg").textContent = t("msg.fullyBooked", { guests: guests(partySize()) });
     }
@@ -377,6 +408,8 @@
       phone: $("phone").value.trim(),
       email: $("email").value.trim().toLowerCase(),
       notes: $("notes").value.trim(),
+      occasion: $("occasion").value,
+      area: area(),
       // Confirmation and reminder emails are written in this language.
       lang: TB.i18n.lang,
     };
@@ -384,7 +417,7 @@
     let booking;
     try {
       // Fetch fresh availability in case the slot was taken since the list was drawn.
-      const table = av.findTable(rid, selectedTime, size, await TB.store.taken(rid, date));
+      const table = av.findTable(rid, selectedTime, size, await TB.store.taken(rid, date), area());
       if (!table) throw new TB.store.SlotTakenError();
       booking = await TB.store.create({ ...details, tableId: table.id });
     } catch (err) {
@@ -415,6 +448,8 @@
       name: booking.name, date: formatDate(booking.date), time: booking.time, guests: guests(booking.partySize),
     });
     $("confirm-ref").textContent = booking.ref;
+    $("confirm-occasion").classList.toggle("hidden", !booking.occasion);
+    $("confirm-occasion").textContent = booking.occasion ? occasionLabel(booking.occasion) : "";
     const emailed = !!booking.emailed;
     $("confirm-email").classList.toggle("hidden", !emailed);
     $("confirm-email").textContent = emailed ? t("conf.emailed", { email: booking.email }) : "";

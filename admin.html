@@ -79,6 +79,31 @@
       </section>
 
       <section class="card">
+        <h2 data-i18n="blocks.title">Փակումներ և արգելափակումներ</h2>
+        <p class="notice warn hidden" id="closed-note"></p>
+        <ul class="block-list" id="block-list"></ul>
+        <p class="muted" id="blocks-empty" data-i18n="blocks.empty">Այս օրը ոչինչ փակված չէ։</p>
+        <details class="block-add" id="block-add">
+          <summary class="btn ghost small" data-i18n="blocks.add">+ Փակել օր կամ սեղան</summary>
+          <form id="block-form" class="grid">
+            <label><span data-i18n="blocks.from">Սկսած</span> <input type="date" id="block-day-from" required></label>
+            <label><span data-i18n="blocks.to">Մինչև (ներառյալ)</span> <input type="date" id="block-day-to" required></label>
+            <label><span data-i18n="blocks.what">Ինչը</span> <select id="block-scope"></select></label>
+            <label class="check"><input type="checkbox" id="block-all-day" checked> <span data-i18n="blocks.allDay">Ամբողջ օրը</span></label>
+            <label class="block-time hidden"><span data-i18n="blocks.timeFrom">Ժամը սկսած</span> <input type="time" id="block-time-from" step="1800"></label>
+            <label class="block-time hidden"><span data-i18n="blocks.timeTo">Մինչև ժամը</span> <input type="time" id="block-time-to" step="1800"></label>
+            <label class="full"><span><span data-i18n="blocks.reason">Պատճառ</span> <span class="muted" data-i18n="f.optional">(ըստ ցանկության)</span></span>
+              <input type="text" id="block-reason" maxlength="200" data-i18n-placeholder="blocks.reasonPh">
+            </label>
+            <div class="actions full">
+              <button type="submit" class="btn" data-i18n="blocks.save">Պահպանել</button>
+            </div>
+          </form>
+          <p class="error hidden" id="block-msg"></p>
+        </details>
+      </section>
+
+      <section class="card">
         <h2 data-i18n="timeline.title">Սրահի ժամանակացույց</h2>
         <div class="timeline-scroll"><div id="timeline" class="timeline"></div></div>
       </section>

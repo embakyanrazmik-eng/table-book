@@ -84,6 +84,13 @@ const TEXTS = {
   },
 };
 
+// Occasion names for the booking emails; the signs come from js/config.js.
+const OCCASIONS = {
+  hy: { label: "Առիթ՝", birthday: "Ծննդյան օր", anniversary: "Տարեդարձ", date: "Ռոմանտիկ ընթրիք", business: "Գործնական հանդիպում", celebration: "Տոնակատարություն" },
+  ru: { label: "Повод:", birthday: "День рождения", anniversary: "Годовщина", date: "Романтический ужин", business: "Деловая встреча", celebration: "Праздник" },
+  en: { label: "Occasion:", birthday: "Birthday", anniversary: "Anniversary", date: "Romantic dinner", business: "Business meeting", celebration: "Celebration" },
+};
+
 const DATES = {
   hy: {
     days: ["կիրակի", "երկուշաբթի", "երեքշաբթի", "չորեքշաբթի", "հինգշաբթի", "ուրբաթ", "շաբաթ"],
@@ -155,6 +162,9 @@ function bookingEmail(b, kind) {
       (r ? "<b>" + esc(tx.address) + "</b> " + esc(r.address[l] || r.address.en) + "<br>" : "") +
       "<b>" + esc(tx.date) + "</b> " + esc(formatDate(b.date, b.lang)) + "<br>" +
       "<b>" + esc(tx.time) + "</b> " + esc(b.time) + "<br>" +
+      (b.occasion && OCCASIONS[l][b.occasion]
+        ? "<b>" + esc(OCCASIONS[l].label) + "</b> " + esc((config.occasions[b.occasion] || "") + " " + OCCASIONS[l][b.occasion]) + "<br>"
+        : "") +
       "<b>" + esc(tx.guests) + "</b> " + b.partySize + "<br>" +
       "<b>" + esc(tx.code) + '</b> <span style="font-size:20px;letter-spacing:2px;color:#9c3d24">' + esc(b.ref) + "</span>",
     esc(tx.link).replace("{url}", '<a href="' + esc(findUrl) + '">' + esc(findUrl) + "</a>"),

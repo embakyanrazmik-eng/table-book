@@ -42,7 +42,7 @@ TB.store = (function () {
       try {
         return await api("bookings", booking);
       } catch (err) {
-        if (err.code === "slot_taken") throw new SlotTakenError();
+        if (err.code === "slot_taken" || err.code === "closed") throw new SlotTakenError();
         throw err;
       }
     },
@@ -120,6 +120,17 @@ TB.store = (function () {
     },
     async setWaitlistStatus(id, status) {
       await api("staff/waitlist/" + id + "/status", { status });
+    },
+    // Staff closures and table blocks covering a day: {id, dateFrom, dateTo, from, to, area, tableId, reason}.
+    async blocksForDate(restaurantId, date) {
+      return api("staff/blocks" + q(restaurantId, date));
+    },
+    // {restaurantId, dateFrom, dateTo, from, to, area, tableId, reason}; empty fields mean whole day / every table.
+    async addBlock(block) {
+      return (await api("staff/blocks", block)).id;
+    },
+    async removeBlock(id) {
+      await api("staff/blocks/" + id + "/delete", {});
     },
   };
 })();

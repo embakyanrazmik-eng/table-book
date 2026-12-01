@@ -60,6 +60,9 @@
         <label><span data-i18n="f.guests">Հյուրեր</span>
           <select id="party"></select>
         </label>
+        <label id="area-field"><span data-i18n="f.area">Որտեղ նստել</span>
+          <select id="area"></select>
+        </label>
       </form>
 
       <div id="slots-area">
@@ -118,6 +121,9 @@
           <label class="full"><span data-i18n="f.email">Էլ. փոստ</span>
             <input type="email" id="email" name="email" required>
           </label>
+          <label class="full"><span><span data-i18n="f.occasion">Առիթ</span> <span class="muted" data-i18n="f.optional">(ըստ ցանկության)</span></span>
+            <select id="occasion"></select>
+          </label>
           <label class="full"><span><span data-i18n="f.requests">Հատուկ ցանկություններ</span> <span class="muted" data-i18n="f.optional">(ըստ ցանկության)</span></span>
             <textarea id="notes" rows="3" maxlength="300" data-i18n-placeholder="f.requestsPh"></textarea>
           </label>
@@ -133,6 +139,7 @@
         <h2 data-i18n="conf.title">Ամրագրումը հաստատված է։</h2>
         <p><strong id="confirm-rest"></strong></p>
         <p id="confirm-text"></p>
+        <p class="hidden" id="confirm-occasion"></p>
         <p><span data-i18n="conf.refLabel">Ձեր ամրագրման կոդը՝</span> <strong class="ref" id="confirm-ref"></strong></p>
         <p class="muted"><span data-i18n="conf.keep">Պահեք այս կոդը՝ ամրագրումը փոխելու կամ չեղարկելու համար։</span> <a href="find.html" data-i18n="lookup.title">Գտնել ամրագրումը կոդով</a></p>
         <p class="notice hidden" id="confirm-email"></p>
