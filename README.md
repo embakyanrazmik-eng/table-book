@@ -18,7 +18,7 @@ A restaurant table booking web app: a React front end built with Vite, plus a sm
 - The header shows a single Sign in / Sign out link
 
 **Contact** (`contact.html`)
-- General phone and email (`contact` in `src/shared/config.mjs`), and every restaurant and branch with address, phone and a Book button
+- General phone and email (`contact` in `src/shared/config.mjs`), and finding a booking by its code and email to view or cancel it
 - A message form (name, email, optional phone and restaurant); messages are saved in the `messages` table and emailed to `CONTACT_EMAIL`, with Reply-To set to the guest
 
 **Find by code** (`find.html`, no sign-in)
@@ -57,6 +57,7 @@ Then open http://localhost:3000. Without SMTP settings, emails (including sign-i
 ## Configure
 
 - [`src/shared/config.mjs`](src/shared/config.mjs): site name, the restaurant list (name, cuisine, address, phone, city, branches in other cities, and optionally their own hours and tables), default opening hours and tables, booking length, how far ahead guests can book, the largest party size. The pages and the server both read this file; after changing it, run `npm run build` and restart the server.
+- [`src/shared/menus.mjs`](src/shared/menus.mjs): each restaurant's menu (sections, dishes in Armenian and Russian, price in AMD, portion), shown from the "Menu" button once a restaurant is chosen for booking. Branches share their restaurant's menu. Run `npm run build` after changing it.
 - `.env` (copy [`.env.example`](.env.example)): port, public site address, time zone, database file, SMTP for email, reminder hour.
 
 Staff accounts: `npm run staff -- add <email> <password>`, `npm run staff -- remove <email>`, `npm run staff -- list`.
@@ -95,6 +96,7 @@ src/lib/theme.js    Light / dark colours (useTheme())
 src/lib/ui.js       Shared text helpers (dates, guests, names)
 src/shared/config.mjs        Restaurant settings (shared with the server)
 src/shared/availability.mjs  Slot and table allocation logic (shared with the server)
+src/shared/menus.mjs         Restaurant menus with prices
 src/styles.css      Styles (light and dark)
 public/             Copied into dist/ as is: restaurant photos (img/)
 vite.config.mjs     Build settings: the page list, and the /api proxy for npm run dev

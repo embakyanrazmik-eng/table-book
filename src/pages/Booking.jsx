@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { config as cfg } from "../shared/config.mjs";
 import * as av from "../shared/availability.mjs";
+import { menuFor } from "../shared/menus.mjs";
 import { getLang, t } from "../lib/i18n.js";
 import * as store from "../lib/store.js";
 import { areaName, atTime, cityName, cuisineName, formatDate, guests, local, occasionLabel, restaurantName, telHref } from "../lib/ui.js";
@@ -32,6 +33,63 @@ function todayHours(r) {
   const periods = r.hours[new Date().getDay()] || [];
   if (!periods.length) return t("rest.closedToday");
   return t("rest.today", { hours: periods.map(([a, b]) => a + "–" + b).join(", ") });
+}
+
+// "3 200 ֏"
+function priceText(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " ֏";
+}
+
+// 350 → "350 գ", "500ml" → "500 մլ", "3pc" → "3 հատ" (in the visitor's language).
+function portionText(p) {
+  if (p === undefined || p === null) return "";
+  const m = String(p).match(/^(\d+)(ml|pc)?$/);
+  if (!m) return String(p);
+  return m[1] + " " + t("dishes.unit." + (m[2] || "g"));
+}
+
+// The restaurant's menu with prices, in a dialog. `mainId` picks the menu, `title` heads it.
+function MenuDialog({ mainId, title, onClose }) {
+  const ref = useRef(null);
+  const sections = menuFor(mainId) || [];
+
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+
+  return (
+    <dialog ref={ref} className="dish-dialog" aria-labelledby="dish-dialog-title" onClose={onClose}
+      onClick={(e) => { if (e.target === ref.current) ref.current.close(); }}>
+      <div className="dish-dialog-head">
+        <div>
+          <p className="cuisine">{t("dishes.title")}</p>
+          <h2 id="dish-dialog-title">{title}</h2>
+        </div>
+        <button type="button" className="dish-x" aria-label={t("dishes.close")} title={t("dishes.close")} onClick={() => ref.current.close()}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      {sections.length === 0 && <p className="muted">{t("dishes.none")}</p>}
+      {sections.map((s) => (
+        <section key={s.title.hy} className="dish-section">
+          <h3>{local(s.title)}</h3>
+          <ul>
+            {s.items.map((it) => (
+              <li key={it.name.hy}>
+                <span className="dish-item">
+                  <span className="dish-name">{local(it.name)}</span>
+                  {it.portion !== undefined && <span className="dish-portion">{portionText(it.portion)}</span>}
+                </span>
+                <span className="dish-price">{priceText(it.price)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p className="muted small dish-note">{t("dishes.note")}</p>
+    </dialog>
+  );
 }
 
 function dateLimits() {
@@ -102,6 +160,7 @@ function RestaurantList({ unknown, onChoose }) {
 
 function RestaurantHead({ rid, onChoose, onBack }) {
   const r = av.restaurant(rid);
+  const [menuOpen, setMenuOpen] = useState(false);
   // The same restaurant's other cities, to switch branch without going back to the list.
   const ps = av.branches(r.mainId);
   return (
@@ -120,7 +179,11 @@ function RestaurantHead({ rid, onChoose, onBack }) {
           </div>
         )}
       </div>
-      <button type="button" className="btn ghost small" onClick={onBack}>{t("rest.change")}</button>
+      <div className="restaurant-head-actions">
+        {menuFor(r.mainId) && <button type="button" className="btn ghost small" onClick={() => setMenuOpen(true)}>{t("dishes.open")}</button>}
+        <button type="button" className="btn ghost small" onClick={onBack}>{t("rest.change")}</button>
+      </div>
+      {menuOpen && <MenuDialog mainId={r.mainId} title={local(r.name)} onClose={() => setMenuOpen(false)} />}
     </div>
   );
 }
