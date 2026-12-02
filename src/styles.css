@@ -319,7 +319,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .wrap.wide { max-width: 1440px; }
 .admin-layout { display: grid; grid-template-columns: 1fr; gap: 0 24px; align-items: start; }
 .admin-main { min-width: 0; }
-.admin-main > .card.narrow { margin-top: 22px; }
 /* Side by side from tablet width up; only phones stack the menu above the panel. */
 @media (min-width: 640px) {
   .admin-layout { grid-template-columns: 250px minmax(0, 1fr); gap: 0 16px; }

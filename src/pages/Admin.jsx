@@ -9,7 +9,6 @@ import * as auth from "../lib/auth.js";
 import * as store from "../lib/store.js";
 import { areaName, cityName, formatDate, local, occasionLabel, restaurantName, statusLabel, storage, telHref } from "../lib/ui.js";
 import Layout from "../components/Layout.jsx";
-import StaffSignIn from "../components/StaffSignIn.jsx";
 import { mount } from "../main.jsx";
 
 const REST_KEY = "tablebook.staffRestaurant";
@@ -506,7 +505,8 @@ function Dashboard({ rid, setRid, date, setDate, day, onChanged }) {
 }
 
 function AdminPage() {
-  // null while checking, then true once an admin is signed in and the day view is open.
+  // null while checking, true for a signed-in admin. Anyone else is sent to the sign-in page
+  // (login.html), which brings admins back here.
   const [signedIn, setSignedIn] = useState(null);
   // The restaurant picked last time on this device, else the first one.
   const [rid, setRidState] = useState(() => {
@@ -523,20 +523,15 @@ function AdminPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
-    auth.role().then((r) => setSignedIn(r === "staff"));
+    auth.role().then((r) => {
+      if (r === "staff") setSignedIn(true);
+      else location.replace("login.html");
+    });
     const timer = setInterval(() => {
       if (!document.hidden) setTick((n) => n + 1);
     }, REFRESH_MS);
     return () => clearInterval(timer);
   }, []);
-
-  // Signed out: only the menu's totals.
-  useEffect(() => {
-    if (signedIn !== false || !date) return;
-    let current = true;
-    store.summary(date).then((data) => { if (current) setSummary({ date, data }); }, (err) => console.error(err));
-    return () => { current = false; };
-  }, [signedIn, date, tick]);
 
   // Signed in: the venue's bookings and waitlist, and the menu's totals.
   useEffect(() => {
@@ -549,7 +544,7 @@ function AdminPage() {
         setSummary({ date, data });
       },
       (err) => {
-        // Signed out elsewhere or the session ran out: back to the admin sign-in form.
+        // Signed out elsewhere or the session ran out: reloading sends the page to sign-in.
         if (err.status === 401 || err.status === 403) {
           location.reload();
           return;
@@ -576,7 +571,6 @@ function AdminPage() {
   }, [drawerOpen]);
 
   // Opens a restaurant or branch on the right, from the list or the menu, and remembers it.
-  // Signed out, the pick is only highlighted; it opens on the right after signing in.
   function setRid(id) {
     setRidState(id);
     storage.set(REST_KEY, id);
@@ -584,7 +578,7 @@ function AdminPage() {
 
   function pickFromMenu(id) {
     setRid(id);
-    // On a phone the pick closes the drawer, showing the venue's day view (or the sign-in form).
+    // On a phone the pick closes the drawer, showing the venue's day view.
     if (drawerOpen) {
       setDrawerOpen(false);
       window.scrollTo({ top: 0 });
@@ -593,7 +587,7 @@ function AdminPage() {
 
   // Another day's totals are cleared until the new ones arrive.
   const menuSummary = summary.date === date ? summary.data : {};
-  // Signing out reloads the page, which brings back the sign-in form.
+  // Signing out goes to the sign-in page.
   const signOutButton = {
     visible: !!signedIn,
     onClick: async () => {
@@ -602,25 +596,21 @@ function AdminPage() {
       } catch (err) {
         console.error(err);
       }
-      location.reload();
+      location.href = "login.html";
     },
   };
 
   return (
     <Layout page="admin" title={t("admin.title")} wide signOutButton={signOutButton}>
-      <div className="admin-layout">
-        <AdminMenu date={date} current={rid} summary={menuSummary} drawerOpen={drawerOpen} setDrawer={setDrawerOpen} onPick={pickFromMenu} />
-        <div className="admin-main">
-          {signedIn === false && (
-            <StaffSignIn keys={{ title: "admin.loginTitle", intro: "admin.loginIntro", notStaff: "admin.notAdmin" }}
-              onSignedIn={() => setSignedIn(true)} />
-          )}
-          {signedIn && (
+      {signedIn && (
+        <div className="admin-layout">
+          <AdminMenu date={date} current={rid} summary={menuSummary} drawerOpen={drawerOpen} setDrawer={setDrawerOpen} onPick={pickFromMenu} />
+          <div className="admin-main">
             <Dashboard rid={rid} setRid={setRid} date={date} setDate={setDate}
               day={day} onChanged={() => setTick((n) => n + 1)} />
-          )}
+          </div>
         </div>
-      </div>
+      )}
     </Layout>
   );
 }

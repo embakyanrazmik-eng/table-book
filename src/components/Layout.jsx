@@ -52,12 +52,11 @@ export default function Layout({ page, title, wide, footer, banner, signOutButto
           <a className="brand" href="index.html">{config.restaurantName}</a>
           <nav>
             <a href="index.html" aria-current={current("home")}>{t("nav.home")}</a>
-            {/* "Sign in / Sign up" when signed out, "My bookings" for a guest. Staff have the fixed admin link. */}
-            <a href={home(role)} aria-current={current("login")} className={role === "staff" ? "hidden" : undefined}>
+            {/* "Sign in / Sign up" when signed out, "My bookings" for a guest, the admin panel for staff. */}
+            <a href={home(role)} aria-current={current(role === "staff" ? "admin" : "login")}>
               {t(LINK_LABEL[role] || "nav.signInUp")}
             </a>
             <a href="contact.html" aria-current={current("contact")}>{t("nav.contact")}</a>
-            <a href="admin.html" aria-current={current("admin")}>{t("nav.staff")}</a>
             {out.visible && <button type="button" className="nav-btn" onClick={out.onClick}>{t("btn.signOut")}</button>}
             <ThemeToggle />
             <LangSwitch />

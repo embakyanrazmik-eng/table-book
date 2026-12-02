@@ -27,8 +27,8 @@ A restaurant table booking web app: a React front end built with Vite, plus a sm
 **Clients** (`account.html`, signed-in guests)
 - See and cancel all bookings made with their email; set or change a password
 
-**Staff** (`admin.html`, signed-in staff only)
-- Menu on the left listing every restaurant and city, grouped by restaurant or by city, with the day's bookings, guests and waitlist for each. It shows without signing in (counts only, no guest details); once signed in, clicking one opens it on the right
+**Staff** (`admin.html`, signed-in staff only; staff sign in on `login.html`, which opens the panel)
+- Menu on the left listing every restaurant and city, grouped by restaurant or by city, with the day's bookings, guests and waitlist for each. Clicking one opens it on the right
 - Restaurant and branch picker (remembered on the device), then a day view with booking count and covers
 - Floor timeline showing which table is held when
 - Mark guests as seated, or cancel bookings
@@ -87,7 +87,7 @@ The server must run all the time and the database file must sit on a disk that s
 index.html, login.html, find.html, contact.html, account.html, admin.html
                     One HTML shell per page; each loads its React component from src/pages/
 src/pages/          Booking (guest page), Login, Find, Contact, Account (client page), Admin
-src/components/     Layout (header, nav, theme and language switches), staff sign-in, form messages
+src/components/     Layout (header, nav, theme and language switches), form messages
 src/lib/store.js    Calls to the server API
 src/lib/i18n.js     Translations (hy, ru) and the useLang() hook
 src/lib/auth.js     Who is signed in (useRole() for the header)
