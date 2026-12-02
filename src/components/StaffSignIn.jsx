@@ -1,4 +1,4 @@
-// Staff-only sign-in, used by the admin panel and the customers page. Only staff accounts get in:
+// Staff-only sign-in, used by the admin panel. Only staff accounts get in:
 // a guest's correct password is not enough, they are signed straight back out, so a guest session
 // never stays behind on these pages.
 import { useEffect, useRef, useState } from "react";

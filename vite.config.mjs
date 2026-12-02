@@ -3,7 +3,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-const PAGES = ["index", "login", "find", "account", "contact", "admin", "customers"];
+const PAGES = ["index", "login", "find", "account", "contact", "admin"];
 
 export default defineConfig({
   plugins: [react()],

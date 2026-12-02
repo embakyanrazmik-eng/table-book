@@ -84,9 +84,9 @@ The server must run all the time and the database file must sit on a disk that s
 ## Project layout
 
 ```
-index.html, login.html, find.html, contact.html, account.html, admin.html, customers.html
+index.html, login.html, find.html, contact.html, account.html, admin.html
                     One HTML shell per page; each loads its React component from src/pages/
-src/pages/          Booking (guest page), Login, Find, Contact, Account (client page), Admin, Customers
+src/pages/          Booking (guest page), Login, Find, Contact, Account (client page), Admin
 src/components/     Layout (header, nav, theme and language switches), staff sign-in, form messages
 src/lib/store.js    Calls to the server API
 src/lib/i18n.js     Translations (hy, ru) and the useLang() hook

@@ -58,7 +58,6 @@ export default function Layout({ page, title, wide, footer, banner, signOutButto
             </a>
             <a href="contact.html" aria-current={current("contact")}>{t("nav.contact")}</a>
             <a href="admin.html" aria-current={current("admin")}>{t("nav.staff")}</a>
-            <a href="customers.html" aria-current={current("customers")}>{t("nav.customers")}</a>
             {out.visible && <button type="button" className="nav-btn" onClick={out.onClick}>{t("btn.signOut")}</button>}
             <ThemeToggle />
             <LangSwitch />

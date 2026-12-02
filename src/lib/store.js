@@ -190,25 +190,6 @@ export function waitlistForDate(restaurantId, date) {
   return api("staff/waitlist" + q(restaurantId, date));
 }
 
-// Staff only: the customer database. Each record: {id, name, phone, email, contactPref, lang, birthday,
-// notes, lastContacted, createdAt, bookings, cancelled, waitlist, lastDate, restaurants, history}.
-export function customers() {
-  return api("staff/customers");
-}
-
-// Creates a record, or updates it when id is given. Returns the saved record.
-export function saveCustomer(id, fields) {
-  return api("staff/customers" + (id ? "/" + id : ""), fields);
-}
-
-export function markContacted(id) {
-  return api("staff/customers/" + id + "/contacted", {});
-}
-
-export async function deleteCustomer(id) {
-  await api("staff/customers/" + id + "/delete", {});
-}
-
 export async function setWaitlistStatus(id, status) {
   await api("staff/waitlist/" + id + "/status", { status });
 }
