@@ -482,7 +482,7 @@ function Confirmation({ booking, onNew }) {
       <p>{t("conf.text", { name: booking.name, date: formatDate(booking.date), time: booking.time, guests: guests(booking.partySize) })}</p>
       {booking.occasion && <p>{occasionLabel(booking.occasion)}</p>}
       <p><span>{t("conf.refLabel")}</span> <strong className="ref">{booking.ref}</strong></p>
-      <p className="muted"><span>{t("conf.keep")}</span> <a href="find.html">{t("lookup.title")}</a></p>
+      <p className="muted"><span>{t("conf.keep")}</span> <a href="contact.html#find">{t("lookup.title")}</a></p>
       {booking.emailed && <p className="notice">{t("conf.emailed", { email: booking.email })}</p>}
       <div className="actions" style={{ justifyContent: "center" }}>
         <a className="btn ghost" href="account.html">{t("nav.myBookings")}</a>

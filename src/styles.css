@@ -579,23 +579,7 @@ a.badge { text-decoration: none; }
 @media (min-width: 820px) { .contact-grid { grid-template-columns: 3fr 2fr; } }
 .contact-big { font-family: var(--font-head); font-size: 1.2rem; font-weight: 700; color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
 .contact-big:hover { text-decoration: underline; }
-.venue-grid { display: grid; gap: 20px; margin-top: 16px; }
-@media (min-width: 820px) { .venue-grid { grid-template-columns: repeat(2, 1fr); } }
-.venue-card h3 { margin: 0; font-family: var(--font-head); font-size: 1.2rem; }
-.venue-card > p { margin: 2px 0 10px; }
-.venue-places { list-style: none; margin: 0; padding: 0; }
-.venue-places li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 12px;
-  align-items: center;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-}
-.venue-city { font-weight: 700; }
-.venue-address { grid-column: 1; color: var(--muted); font-size: .9rem; }
-.venue-phone { grid-column: 1; font-size: .9rem; color: var(--accent); text-decoration: none; }
-.venue-places .btn { grid-column: 2; grid-row: 1 / span 3; }
+.find-card { margin-top: 20px; max-width: 520px; scroll-margin-top: 90px; }
 
 /* Staff closures and table blocks */
 .notice.warn { color: var(--warn); background: var(--warn-soft); }

@@ -125,7 +125,7 @@ async function send(to, subject, html) {
 function bookingEmail(b, kind) {
   const l = langOf(b.lang);
   const tx = TEXTS[l];
-  const findUrl = SITE_URL + "/find.html";
+  const findUrl = SITE_URL + "/contact.html#find";
   const r = availability.restaurant(b.restaurantId);
   const rName = r ? r.name[l] || r.name.hy : config.restaurantName;
   return send(b.email, tx["subject_" + kind] + " · " + rName, layout([

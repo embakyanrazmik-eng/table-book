@@ -56,7 +56,6 @@ export default function Layout({ page, title, wide, footer, banner, signOutButto
             <a href={home(role)} aria-current={current("login")} className={role === "staff" ? "hidden" : undefined}>
               {t(LINK_LABEL[role] || "nav.signInUp")}
             </a>
-            <a href="find.html" aria-current={current("find")}>{t("nav.find")}</a>
             <a href="contact.html" aria-current={current("contact")}>{t("nav.contact")}</a>
             <a href="admin.html" aria-current={current("admin")}>{t("nav.staff")}</a>
             <a href="customers.html" aria-current={current("customers")}>{t("nav.customers")}</a>
