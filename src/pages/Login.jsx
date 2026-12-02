@@ -48,6 +48,8 @@ function LoginPage() {
   const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // "Remember me": stay signed in after the browser is closed. On by default, as before.
+  const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
   const [linkBusy, setLinkBusy] = useState(false);
   const [msg, setMsg] = useState(null);
@@ -82,7 +84,7 @@ function LoginPage() {
   async function signIn() {
     let r;
     try {
-      r = await store.passwordSignIn(email, password);
+      r = await store.passwordSignIn(email, password, remember);
     } catch (err) {
       console.error(err);
       setMsg({ cls: "error", key: errorKey(err) });
@@ -143,6 +145,12 @@ function LoginPage() {
               <input type="password" required autoComplete={signup ? "new-password" : "current-password"} minLength={signup ? 6 : undefined}
                 value={password} onChange={(e) => setPassword(e.target.value)} />
             </label>
+            {!signup && (
+              <label className="check">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                <span>{t("login.remember")}</span>
+              </label>
+            )}
             <button type="submit" className="btn" disabled={busy}>{t(signup ? "login.create" : "btn.signIn")}</button>
           </form>
           <Message msg={msg} />

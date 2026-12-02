@@ -5,33 +5,38 @@ import { getLang } from "./i18n.js";
 // Error thrown when the chosen table was taken by someone else meanwhile.
 export class SlotTakenError extends Error {}
 
-// After sign-in the server returns a JWT and the user; both are kept in localStorage.
+// After sign-in the server returns a JWT and the user. With "Remember me" they are kept in
+// localStorage and outlast the browser; without it in sessionStorage, gone when the browser closes.
 const TOKEN_KEY = "tablebook.token";
 const USER_KEY = "tablebook.user";
 
 function saved(key) {
   try {
-    return localStorage.getItem(key);
+    return localStorage.getItem(key) || sessionStorage.getItem(key);
   } catch (e) {
     return null;
   }
 }
 
-function saveAuth(reply) {
-  try {
-    localStorage.setItem(TOKEN_KEY, reply.token);
-    localStorage.setItem(USER_KEY, JSON.stringify(reply.user));
-  } catch (e) {
-    // Storage blocked: the sign-in won't last past this page.
+function clearAuth() {
+  for (const store of ["localStorage", "sessionStorage"]) {
+    try {
+      window[store].removeItem(TOKEN_KEY);
+      window[store].removeItem(USER_KEY);
+    } catch (e) {
+      // Nothing stored.
+    }
   }
 }
 
-function clearAuth() {
+function saveAuth(reply, remember = true) {
+  clearAuth();
   try {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
+    const store = remember ? localStorage : sessionStorage;
+    store.setItem(TOKEN_KEY, reply.token);
+    store.setItem(USER_KEY, JSON.stringify(reply.user));
   } catch (e) {
-    // Nothing stored.
+    // Storage blocked: the sign-in won't last past this page.
   }
 }
 
@@ -111,10 +116,11 @@ export async function setStatus(ref, status) {
 }
 
 // One password sign-in for everyone: returns "staff", "guest", or null for a wrong email or password.
-export async function passwordSignIn(email, password) {
+// remember: keep the sign-in after the browser is closed (the "Remember me" box).
+export async function passwordSignIn(email, password, remember = true) {
   try {
     const reply = await api("auth/signin", { email, password });
-    saveAuth(reply);
+    saveAuth(reply, remember);
     me = null;
     return reply.user.role;
   } catch (err) {
