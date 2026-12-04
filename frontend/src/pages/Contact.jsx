@@ -1,14 +1,14 @@
 // Contact page: a message form, the general phone and email, and finding a booking by code and
 // email (without signing in) to see or cancel it. find.html sends visitors to the #find section.
 import { useEffect, useState } from "react";
-import { config } from "../shared/config.mjs";
-import * as av from "../shared/availability.mjs";
+import { config } from "@shared/config.mjs";
+import * as av from "@shared/availability.mjs";
 import { t } from "../lib/i18n.js";
 import * as store from "../lib/store.js";
 import { atTime, errorKey, guests, local, occasionLabel, restaurantName, statusLabel, telHref } from "../lib/ui.js";
 import Layout from "../components/Layout.jsx";
 import Message from "../components/Message.jsx";
-import { mount } from "../main.jsx";
+import { mount } from "../mount.jsx";
 
 function ContactForm() {
   const [f, setF] = useState({ name: "", email: "", phone: "", restaurantId: "", message: "" });

@@ -1,14 +1,14 @@
 // Sign-in page for everyone: email + password (staff and guests), an emailed link
 // for guests without a password, and sign-up for new guests.
 import { useEffect, useRef, useState } from "react";
-import { config } from "../shared/config.mjs";
+import { config } from "@shared/config.mjs";
 import { t } from "../lib/i18n.js";
 import * as auth from "../lib/auth.js";
 import * as store from "../lib/store.js";
 import { errorKey } from "../lib/ui.js";
 import Layout from "../components/Layout.jsx";
 import Message from "../components/Message.jsx";
-import { mount } from "../main.jsx";
+import { mount } from "../mount.jsx";
 
 // Read once at load: the emailed link's token, then removed from the address bar.
 const linkToken = new URLSearchParams(location.search).get("token");

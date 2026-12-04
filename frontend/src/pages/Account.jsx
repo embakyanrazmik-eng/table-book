@@ -1,13 +1,13 @@
 // Client page: a signed-in guest sees and cancels their own bookings, and sets a password.
 import { useCallback, useEffect, useState } from "react";
-import { config } from "../shared/config.mjs";
-import * as av from "../shared/availability.mjs";
+import { config } from "@shared/config.mjs";
+import * as av from "@shared/availability.mjs";
 import { t } from "../lib/i18n.js";
 import * as store from "../lib/store.js";
 import { atTime, guests, occasionLabel, restaurantName, statusLabel } from "../lib/ui.js";
 import Layout from "../components/Layout.jsx";
 import Message from "../components/Message.jsx";
-import { mount } from "../main.jsx";
+import { mount } from "../mount.jsx";
 
 function BookingItem({ b, today, onCancel }) {
   const [busy, setBusy] = useState(false);

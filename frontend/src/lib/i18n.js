@@ -1,7 +1,7 @@
 // Translations for the React pages: t("key", {param: value}) and the useLang() hook.
 // A value can be a function for plurals. Switching the language re-renders every page that calls useLang().
 import { useSyncExternalStore } from "react";
-import { config } from "../shared/config.mjs";
+import { config } from "@shared/config.mjs";
 
 export const LANGS = { hy: "ՀԱՅ", ru: "РУС" };
 const KEY = "tablebook.lang";

@@ -2,14 +2,14 @@
 // The menu on the left (every restaurant and city with the day's totals) works for everyone;
 // the day view on the right needs an admin sign-in, separate from the guests' page (login.html).
 import { useEffect, useRef, useState } from "react";
-import { config as cfg } from "../shared/config.mjs";
-import * as av from "../shared/availability.mjs";
+import { config as cfg } from "@shared/config.mjs";
+import * as av from "@shared/availability.mjs";
 import { t } from "../lib/i18n.js";
 import * as auth from "../lib/auth.js";
 import * as store from "../lib/store.js";
 import { areaName, cityName, formatDate, local, occasionLabel, restaurantName, statusLabel, storage, telHref } from "../lib/ui.js";
 import Layout from "../components/Layout.jsx";
-import { mount } from "../main.jsx";
+import { mount } from "../mount.jsx";
 
 const REST_KEY = "tablebook.staffRestaurant";
 const MENU_KEY = "tablebook.staffMenu";

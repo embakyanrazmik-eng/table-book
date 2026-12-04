@@ -602,10 +602,10 @@ const TYPES = {
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
 };
 
-// The built React pages (npm run build). Only files inside dist/ are ever served.
-const DIST = path.join(ROOT, "dist");
+// The built React pages (npm run build in frontend/). Only files inside frontend/dist/ are ever served.
+const DIST = path.join(ROOT, "..", "frontend", "dist");
 
-// Only the built pages, assets/ and img/ are public: never server/, src/, data/, .env or .git.
+// Only the built pages, assets/ and img/ are public: never backend/, src/, data/, .env or .git.
 function serveStatic(req, res, pathname) {
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405).end();
@@ -668,5 +668,5 @@ server.listen(PORT, () => {
   console.log("Database: " + dbFile);
   console.log("Time zone: " + process.env.TZ);
   console.log(mail.enabled ? "Emails: sent over SMTP" : "Emails: SMTP not set up, printed here instead");
-  if (!fs.existsSync(path.join(DIST, "index.html"))) console.log("Pages not built yet: run `npm run build`, then reload.");
+  if (!fs.existsSync(path.join(DIST, "index.html"))) console.log("Pages not built yet: run `npm run build` in frontend/, then reload.");
 });

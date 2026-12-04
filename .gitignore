@@ -1,6 +1,6 @@
 node_modules/
-data/
 .env
-.claude/
+backend/data/
 backups/
 dist/
+.claude/

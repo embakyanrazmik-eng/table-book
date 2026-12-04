@@ -1,7 +1,7 @@
 // Small text helpers shared by the guest and staff pages. They read the current language,
 // so a component that calls useLang() redraws them after a switch.
-import * as av from "../shared/availability.mjs";
-import { config } from "../shared/config.mjs";
+import * as av from "@shared/availability.mjs";
+import { config } from "@shared/config.mjs";
 import { getLang, has, t } from "./i18n.js";
 
 export function formatDate(date) {

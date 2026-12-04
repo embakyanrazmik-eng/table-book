@@ -1,6 +1,6 @@
 // The frame every page shares: header with navigation, sign-in link, theme and language switches.
 import { useEffect } from "react";
-import { config } from "../shared/config.mjs";
+import { config } from "@shared/config.mjs";
 import { LANGS, setLang, t, useLang } from "../lib/i18n.js";
 import { home, signOut, useRole } from "../lib/auth.js";
 import { toggleTheme, useTheme } from "../lib/theme.js";

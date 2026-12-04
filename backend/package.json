@@ -1,0 +1,16 @@
+{
+  "name": "table-book-backend",
+  "private": true,
+  "description": "Table & Book server: JSON API under /api and the built pages from ../dist, with data in SQLite",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "staff": "node --env-file-if-exists=.env staff.js",
+    "backup": "node --env-file-if-exists=.env backup.js"
+  },
+  "dependencies": {
+    "nodemailer": "10.3.1"
+  }
+}

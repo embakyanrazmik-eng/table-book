@@ -1,13 +1,13 @@
 // Guest booking page: pick a restaurant, then a day, party size and time.
 import { useEffect, useRef, useState } from "react";
-import { config as cfg } from "../shared/config.mjs";
-import * as av from "../shared/availability.mjs";
+import { config as cfg } from "@shared/config.mjs";
+import * as av from "@shared/availability.mjs";
 import { menuFor } from "../shared/menus.mjs";
 import { getLang, t } from "../lib/i18n.js";
 import * as store from "../lib/store.js";
 import { areaName, atTime, cityName, cuisineName, formatDate, guests, local, occasionLabel, restaurantName, telHref } from "../lib/ui.js";
 import Layout from "../components/Layout.jsx";
-import { mount } from "../main.jsx";
+import { mount } from "../mount.jsx";
 
 const PHONE_PATTERN = "[0-9+\\(\\)\\-\\s]{6,20}";
 const EMPTY_DETAILS = { name: "", phone: "", email: "", occasion: "", notes: "" };

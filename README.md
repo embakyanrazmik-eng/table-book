@@ -1,113 +1,143 @@
 # Table & Book
 
-A restaurant table booking web app: a React front end built with Vite, plus a small Node.js server that keeps everything in a SQLite file. The server has one dependency (`nodemailer`, for email). The interface is in Armenian and Russian, with a switcher in the header (translations in [`src/lib/i18n.js`](src/lib/i18n.js)). A moon / sun button in the header switches between light and dark colours; it follows the device setting until the visitor picks one, and remembers the choice. Step-by-step setup and hosting, in Russian: **[SETUP.md](SETUP.md)**.
+## 1. Ինչ է TableBook-ը
 
-## Features
+Ռեստորանում սեղան ամրագրելու վեբ հավելված։ Այն բաղկացած է React էջերից, որոնք կառուցվում են Vite-ով, և Node.js-ով գրված փոքր սերվերից, որը բոլոր տվյալները պահում է մեկ SQLite ֆայլում։ Սերվերն ունի մեկ կախվածություն՝ `nodemailer`-ը, որն ուղարկում է նամակները։
 
-**Guests** (`index.html`)
-- Choose a restaurant from the list (name, cuisine, address, phone, today's hours), filter it by city, and pick the branch in the city you want; `index.html?r=<id>` opens a restaurant or branch directly
-- Pick a date and party size and see which start times are free at that restaurant
-- Book with name, phone, email and special requests; get a 6-character reference
-- Link to the client page and to find-by-code from the confirmation
-- Receive a confirmation email with the booking code, and a reminder the day before, in the language they booked in
-- Join a waitlist (preferred time or any time) when no table suits them
+Էջերը հայերեն և ռուսերեն են, իսկ լեզուն փոխվում է վերնագրի անջատիչով (թարգմանությունները՝ [`frontend/src/lib/i18n.js`](frontend/src/lib/i18n.js))։ Լուսնի և արևի կոճակը փոխում է լուսավոր և մուգ թեմաները։ Սկզբում թեման հետևում է սարքի կարգավորմանը, իսկ այցելուի ընտրությունը հիշվում է։
 
-**Sign-in** (`login.html`, one page for everyone)
-- One form with email + password for staff and guests; after sign-in staff go to `admin.html`, guests to `account.html`
-- Guests without a password get an emailed sign-in link instead, or sign up with email + password (confirmed by an emailed link)
-- The header shows a single Sign in / Sign out link
+- **Հյուրեր** (`index.html`)՝
+  - ընտրում են ռեստորանը և մասնաճյուղը, օրը, հյուրերի քանակը և ազատ ժամը;
+  - ամրագրում են և ստանում են 6 նիշանոց կոդ, հաստատման նամակ և հիշեցում նախորդ օրը;
+  - հարմար սեղան չլինելու դեպքում գրանցվում են սպասման ցուցակում։
+- **Մուտք** (`login.html`)՝ մեկ ձև աշխատակիցների և հյուրերի համար։ Հյուրը կարող է մուտք գործել նաև նամակով ստացված հղումով կամ գրանցվել գաղտնաբառով։
+- **Կապ** (`contact.html`)՝ հեռախոս և էլ. փոստ, ամրագրման որոնում կոդով և էլ. փոստով, և հաղորդագրության ձև։
+- **Իմ ամրագրումները** (`account.html`)՝ մուտք գործած հյուրը տեսնում և չեղարկում է իր ամրագրումները և փոխում է գաղտնաբառը։
+- **Ադմին** (`admin.html`, միայն աշխատակիցների համար)՝
+  - օրվա ամրագրումները, սրահի ժամացույցը և սպասման ցուցակը;
+  - հյուրին նստած կամ ամրագրումը չեղարկված նշելը;
+  - սեղանների կամ ժամերի փակումը։
+- **Ազատ ժամերի կանոններ**՝
+  - ամրագրումը սեղանը զբաղեցնում է `slotDurationMin` րոպե (լռելյայն՝ 2 ժամ);
+  - սերվերը ինքն է ընտրում ամենափոքր ազատ սեղանը, որում տեղավորվում են հյուրերը;
+  - ժամերը վերցվում են ամեն օրվա աշխատանքային ժամերից։
 
-**Contact** (`contact.html`)
-- General phone and email (`contact` in `src/shared/config.mjs`), and finding a booking by its code and email to view or cancel it
-- A message form (name, email, optional phone and restaurant); messages are saved in the `messages` table and emailed to `CONTACT_EMAIL`, with Reply-To set to the guest
+## 2. Կառուցվածք
 
-**Find by code** (`find.html`, no sign-in)
-- Look up a booking by reference + email and cancel it; linked from the header ("Find booking") and the booking confirmation
+```
+backend/            Սերվերը՝ server.js (API /api-ով և frontend/dist/-ի էջերը), db.js, auth.js, mail.js, staff.js, backup.js
+backend/shared/     config.mjs (ռեստորաններ, ժամեր, սեղաններ) և availability.mjs (ազատ ժամեր); կարդում են և՛ սերվերը, և՛ էջերը
+backend/public/     Նկարներ (img/) և hello.html; build-ի ժամանակ պատճենվում են frontend/dist/
+backend/data/       SQLite բազա (tablebook.db) և jwt-secret; git-ում չէ
+frontend/           Բոլոր React էջերը (Vite)՝ index, login, contact, account, admin, find, restaurants
+frontend/src/       pages/, components/, lib/, shared/menus.mjs, styles.css; backend/shared-ը միանում է @shared/-ով
+frontend/dist/      Կառուցված էջերը (npm run build frontend/-ում); սերվերը սպասարկում է դրանք; git-ում չէ
+docs/               Փաստաթղթեր (SETUP.md)
+```
 
-**Clients** (`account.html`, signed-in guests)
-- See and cancel all bookings made with their email; set or change a password
+## 3. Պահանջներ
 
-**Staff** (`admin.html`, signed-in staff only; staff sign in on `login.html`, which opens the panel)
-- Menu on the left listing every restaurant and city, grouped by restaurant or by city, with the day's bookings, guests and waitlist for each. Clicking one opens it on the right
-- Restaurant and branch picker (remembered on the device), then a day view with booking count and covers
-- Floor timeline showing which table is held when
-- Mark guests as seated, or cancel bookings
-- Waitlist for the day, flagged when a suitable table is free; mark entries contacted, booked or removed
+- Node.js **24** կամ ավելի նոր։ Սերվերն օգտագործում է ներկառուցված `node:sqlite`-ը, և `backend/package.json`-ում նշված է `"node": ">=24"`։
+- Git
 
-**Availability rules**
-- Each booking holds a table for `slotDurationMin` (default 2 hours)
-- The smallest free table that fits the party is assigned automatically, by the server
-- Start times come from per-weekday opening hours; past times today can't be booked
+## 4. Գործարկում
 
-## Run it locally
+Ամեն հրամանից առաջ նշված է, թե որ թղթապանակում է այն գործարկվում։ Օրինակները PowerShell-ի համար են։ Արմատում (`table-book/`) npm հրամաններ չկան։
 
-Needs Node.js 24 or newer (it uses the built-in `node:sqlite`).
+**Առաջին terminal՝ էջերի build-ը և սերվերը (port 3000)**
 
-```bash
-npm install
-npm run build
+1. `frontend/`-ում տեղադրեք փաթեթները և կառուցեք էջերը `frontend/dist/`-ի մեջ։ Առանց այս քայլի 3000-ում էջեր չեն լինի, միայն API-ն կաշխատի։
+   ```powershell
+   cd frontend
+   npm install
+   npm run build
+   cd ..
+   ```
+2. `backend/`-ում տեղադրեք սերվերի փաթեթները և ստեղծեք `.env` ֆայլը։
+   ```powershell
+   cd backend
+   npm install
+   Copy-Item .env.example .env
+   ```
+3. `backend/.env`-ում `JWT_SECRET`-ը կարող եք լրացնել երկար պատահական տողով։ Եթե այն դատարկ թողնեք, սերվերը առաջին գործարկման ժամանակ ինքը կստեղծի `backend/data/jwt-secret`-ը։ `DB_FILE=data/tablebook.db` տողը թողեք այնպես, ինչպես կա. ճանապարհը հաշվվում է `backend/`-ից։
+4. `backend/`-ում գործարկեք սերվերը.
+   ```powershell
+   npm start
+   ```
+   Սերվերը կաշխատի http://localhost:3000 հասցեում։ Առանց SMTP կարգավորումների նամակները կտպվեն terminal-ում։ Էջերը փոխելուց հետո նորից գործարկեք `npm run build`-ը `frontend/`-ում։
+
+**Երկրորդ terminal՝ էջերի մշակում (port 5173)**
+
+5. `frontend/`-ում գործարկեք dev սերվերը.
+   ```powershell
+   cd frontend
+   npm run dev
+   ```
+   Բացեք http://localhost:5173 հասցեն (ռեստորանների աղյուսակը՝ http://localhost:5173/restaurants.html)։ Էջերը թարմանում են պահպանելուն պես։ `/api`-ով սկսվող հարցումները proxy-ով գնում են http://localhost:3000, ուստի առաջին terminal-ը պետք է աշխատի։
+
+## 5. Ադմին
+
+Աշխատակիցների հաշիվները կառավարվում են `backend/` թղթապանակից.
+
+```powershell
 npm run staff -- add you@example.com yourpassword
-npm start
+```
+```powershell
+npm run staff -- remove you@example.com
+```
+```powershell
+npm run staff -- list
 ```
 
-Then open http://localhost:3000. Without SMTP settings, emails (including sign-in links) are printed in the server console.
+`add`-ը ստեղծում է աշխատակից կամ փոխում է նրա գաղտնաբառը։ Դրանից հետո մուտք գործեք `login.html`-ով, և կբացվի `admin.html`-ը։ Բազայի պահուստային պատճենը ստեղծում է `npm run backup` հրամանը, որը նույնպես գործարկվում է `backend/`-ից և պատճենը դնում է `backend/backups/`-ում։
 
-`npm run build` turns the React pages in `src/` into `dist/`, which the server serves; run it again after changing anything in `src/`. While working on the pages, keep `npm start` running and also run `npm run dev`: it opens the pages at http://localhost:5173 with live reload and passes `/api` calls on to the server on port 3000 (another port: `API_PORT=3001 npm run dev`).
+## 6. API
 
-## Configure
+Աղյուսակը կազմված է [`backend/server.js`](backend/server.js)-ից։ Հաջող պատասխանը միշտ **200** է՝ JSON-ով, իսկ սխալը տալիս է `{ "error": "<կոդ>" }`։ Սերվերը չունի DELETE և PATCH route-եր. ջնջումը և փոփոխությունը արվում են POST-ով։
 
-- [`src/shared/config.mjs`](src/shared/config.mjs): site name, the restaurant list (name, cuisine, address, phone, city, branches in other cities, and optionally their own hours and tables), default opening hours and tables, booking length, how far ahead guests can book, the largest party size. The pages and the server both read this file; after changing it, run `npm run build` and restart the server.
-- [`src/shared/menus.mjs`](src/shared/menus.mjs): each restaurant's menu (sections, dishes in Armenian and Russian, price in AMD, portion), shown from the "Menu" button once a restaurant is chosen for booking. Branches share their restaurant's menu. Run `npm run build` after changing it.
-- `.env` (copy [`.env.example`](.env.example)): port, public site address, time zone, database file, SMTP for email, reminder hour.
+Ընդհանուր սխալներ բոլոր route-երի համար՝
+- **404**՝ անհայտ route;
+- **415**՝ POST հարցում առանց `Content-Type: application/json`-ի;
+- **413**՝ մարմինը 16 KB-ից մեծ է;
+- **500**՝ սերվերի սխալ։
 
-Staff accounts: `npm run staff -- add <email> <password>`, `npm run staff -- remove <email>`, `npm run staff -- list`.
+«Մուտք գործած» նշանակում է, որ հարցումն ունի `Authorization: Bearer <token>` վերնագիր։ Առանց դրա սերվերը պատասխանում է **401**, իսկ եթե օգտատերը աշխատակից չէ՝ **403**։ **429** նշանակում է, որ IP-ից եկել են չափազանց շատ հարցումներ։
 
-## How data is kept
+| Մեթոդ | Route | Ով կարող է կանչել | Կոդեր |
+|---|---|---|---|
+| GET | `/api/me` | բոլորը | 200 |
+| GET | `/api/restaurants` | բոլորը | 200 |
+| GET | `/api/taken?restaurant=&date=` | բոլորը | 200, 400 |
+| GET | `/api/summary?date=` | բոլորը (սահմանափակում՝ 120 հարցում 10 րոպեում) | 200, 400, 429 |
+| POST | `/api/bookings` | բոլորը (30 հարցում ժամում) | 200, 400, 409, 429 |
+| POST | `/api/bookings/find` | բոլորը (կոդ + էլ. փոստ) | 200, 400, 429 |
+| POST | `/api/bookings/cancel` | բոլորը (կոդ + էլ. փոստ) | 200, 400, 429 |
+| POST | `/api/waitlist` | բոլորը | 200, 400, 409, 429 |
+| POST | `/api/contact` | բոլորը (5 հարցում 10 րոպեում) | 200, 400, 429 |
+| POST | `/api/auth/signin` | բոլորը | 200, 400, 401, 429 |
+| POST | `/api/auth/signup` | բոլորը | 200, 400, 429 |
+| POST | `/api/auth/link` | բոլորը | 200, 400, 429 |
+| POST | `/api/auth/verify` | բոլորը (նամակի հղումով) | 200, 400, 429 |
+| POST | `/api/auth/signout` | բոլորը | 200 |
+| GET | `/api/my-bookings` | մուտք գործած | 200, 401 |
+| POST | `/api/auth/password` | մուտք գործած | 200, 400, 401 |
+| GET | `/api/staff/bookings?restaurant=&date=` | աշխատակից | 200, 400, 401, 403 |
+| POST | `/api/staff/bookings/:ref/status` | աշխատակից | 200, 400, 401, 403 |
+| GET | `/api/staff/blocks?restaurant=&date=` | աշխատակից | 200, 400, 401, 403 |
+| POST | `/api/staff/blocks` | աշխատակից | 200, 400, 401, 403 |
+| POST | `/api/staff/blocks/:id/delete` | աշխատակից | 200, 400, 401, 403 |
+| GET | `/api/staff/waitlist?restaurant=&date=` | աշխատակից | 200, 400, 401, 403 |
+| POST | `/api/staff/waitlist/:id/status` | աշխատակից | 200, 400, 401, 403 |
+| GET | `/api/staff/customers` | աշխատակից | 200, 401, 403 |
+| POST | `/api/staff/customers` | աշխատակից | 200, 400, 401, 403, 409 |
+| POST | `/api/staff/customers/:id` | աշխատակից | 200, 400, 401, 403, 404, 409 |
+| POST | `/api/staff/customers/:id/contacted` | աշխատակից | 200, 400, 401, 403, 404 |
+| POST | `/api/staff/customers/:id/delete` | աշխատակից | 200, 400, 401, 403, 404 |
 
-- One SQLite file, `data/tablebook.db` by default (`DB_FILE` in `.env`), created on first start. Tables: `bookings`, `waitlist`, `users`, `sessions`, `email_tokens`.
-- Passwords are stored as scrypt hashes; sign-in sessions and emailed links as SHA-256 hashes of random tokens. After sign-in the server returns a JWT (HS256, holding the session id) and the user; the browser keeps both in localStorage and sends the token as `Authorization: Bearer <token>`. Signing out deletes the session, so the token stops working. The JWT secret is `JWT_SECRET` in `.env`, or `data/jwt-secret`, made on first start.
-- Guests who aren't signed in only get busy tables (without names) or a booking whose code and email they already know. Staff routes need a staff account.
-- Sign-in, sign-up, emailed links and find-by-code are rate-limited per IP.
-- `npm run backup` copies the database to `backups/` while the server is running.
+Բազայի աղյուսակներն են՝ `bookings`, `waitlist`, `users`, `sessions`, `email_tokens`, `messages`, `blocks` և `customers`։
 
-The pages reach the server only through [`src/lib/store.js`](src/lib/store.js).
+## Փաստաթղթեր
 
-## Deploy
-
-The server must run all the time and the database file must sit on a disk that survives restarts, so static hosts (Netlify, GitHub Pages) won't do. A small VPS works well; [SETUP.md](SETUP.md) walks through one with Caddy for HTTPS. Set `SITE_URL` to the public `https://` address and `TRUST_PROXY=1` behind a proxy.
-
-## Known limitations
-
-- Anyone can create bookings without signing in, as with any public booking form.
-- Rate limits are kept in memory, so they reset when the server restarts.
-- One server process: run a single instance against a given database file.
-
-## Project layout
-
-```
-index.html, login.html, find.html, contact.html, account.html, admin.html
-                    One HTML shell per page; each loads its React component from src/pages/
-src/pages/          Booking (guest page), Login, Find, Contact, Account (client page), Admin
-src/components/     Layout (header, nav, theme and language switches), form messages
-src/lib/store.js    Calls to the server API
-src/lib/i18n.js     Translations (hy, ru) and the useLang() hook
-src/lib/auth.js     Who is signed in (useRole() for the header)
-src/lib/theme.js    Light / dark colours (useTheme())
-src/lib/ui.js       Shared text helpers (dates, guests, names)
-src/shared/config.mjs        Restaurant settings (shared with the server)
-src/shared/availability.mjs  Slot and table allocation logic (shared with the server)
-src/shared/menus.mjs         Restaurant menus with prices
-src/styles.css      Styles (light and dark)
-public/             Copied into dist/ as is: restaurant photos (img/)
-vite.config.mjs     Build settings: the page list, and the /api proxy for npm run dev
-dist/               Built pages (npm run build), served by the server; not committed
-server/server.js    HTTP server: built pages from dist/, JSON API, daily reminders
-server/db.js        SQLite database and tables
-server/auth.js      Passwords, sessions, emailed links
-server/mail.js      Emails in three languages (SMTP, or console without it)
-server/shared.js    Loads src/shared/config.mjs and availability.mjs for the server
-server/staff.js     Command to add, remove and list staff accounts
-server/backup.js    Database backup command
-.env.example        Server settings template
-SETUP.md            Setup and hosting guide (Russian)
-```
+- [docs/SETUP.md](docs/SETUP.md)՝ տեղադրում և հոստինգ քայլ առ քայլ (ռուսերեն)
+- [frontend/README.md](frontend/README.md)՝ նոր React էջի մասին
+- [CLAUDE.md](CLAUDE.md)՝ կանոններ Claude Code-ի համար
