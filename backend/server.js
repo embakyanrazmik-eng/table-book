@@ -23,6 +23,8 @@ const LANGS = ["hy", "ru"];
 const WEATHER_LAT = 40.18, WEATHER_LON = 44.51;
 // Որքան ժամանակ է հաջող եղանակի պատասխանը պահվում հիշողության մեջ (10 րոպե)։
 const WEATHER_CACHE_MS = 10 * 60000;
+// Որքան ժամանակ է դրամի փոխարժեքը պահվում հիշողության մեջ (6 ժամ, աղբյուրը թարմանում է օրը մեկ անգամ)։
+const RATES_CACHE_MS = 6 * 3600000;
 
 class HttpError extends Error {
   constructor(status, code) {
@@ -274,6 +276,34 @@ route("GET", "/api/weather", async () => {
     console.error("Open-Meteo սխալ:", err.name === "Error" ? err.message : err.name);
     // Սխալը cache-ում չենք պահում և տալիս ենք 502։
     throw new HttpError(502, "Եղանակի տվյալները հիմա հասանելի չեն");
+  }
+});
+
+// ----- Dram exchange rates (ExchangeRate-API open access, no key), open to everyone -----
+// The menu shows approximate prices in dollars and roubles. Their terms ask for a link back, which the menu shows.
+
+const RATES_URL = "https://open.er-api.com/v6/latest/AMD";
+let ratesCache = null; // { data, expires }
+
+// { usd, rub, updatedAt }: how many dollars and roubles one dram is worth, and when the source last updated.
+route("GET", "/api/rates", async () => {
+  // Cache-ի ստուգում․ 6 ժամի ընթացքում տալիս ենք պահվածը՝ առանց արտաքին հարցման։
+  if (ratesCache && ratesCache.expires > Date.now()) return ratesCache.data;
+  console.log("ExchangeRate-API հարցում");
+  try {
+    // 5 վայրկյանից ավել չենք սպասում։
+    const res = await fetch(RATES_URL, { signal: AbortSignal.timeout(5000) });
+    if (res.status !== 200) throw new Error("HTTP " + res.status);
+    const body = await res.json();
+    const r = body.rates || {};
+    if (body.result !== "success" || !(r.USD > 0) || !(r.RUB > 0)) throw new Error("missing_fields");
+    const data = { usd: r.USD, rub: r.RUB, updatedAt: new Date(body.time_last_update_unix * 1000).toISOString() };
+    ratesCache = { data, expires: Date.now() + RATES_CACHE_MS };
+    return data;
+  } catch (err) {
+    console.error("ExchangeRate-API սխալ:", err.name === "Error" ? err.message : err.name);
+    // Սխալը cache-ում չենք պահում և տալիս ենք 502։
+    throw new HttpError(502, "Փոխարժեքը հիմա հասանելի չէ");
   }
 });
 

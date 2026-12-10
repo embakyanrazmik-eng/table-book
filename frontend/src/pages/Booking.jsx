@@ -49,10 +49,47 @@ function portionText(p) {
   return m[1] + " " + t("dishes.unit." + (m[2] || "g"));
 }
 
+// Dram rates from GET /api/rates, fetched once per page (StrictMode runs effects twice in dev).
+let ratesRequest = null;
+
+function loadRates() {
+  ratesRequest ??= fetch("/api/rates").then((res) => {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  }).then((d) => {
+    if (!(d.usd > 0) || !(d.rub > 0)) throw new Error("bad_json");
+    return d;
+  });
+  return ratesRequest;
+}
+
+// { usd, rub, updatedAt } once loaded; null while loading or if the rates aren't available.
+function useRates() {
+  const [rates, setRates] = useState(null);
+  useEffect(() => {
+    let live = true;
+    loadRates().then((d) => { if (live) setRates(d); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return rates;
+}
+
+const CURRENCIES = { amd: "֏", usd: "$", rub: "₽" };
+
+// 3200 ֏ → "$8.30" or "760 ₽".
+function altPrice(amd, cur, rates) {
+  if (cur === "usd") return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amd * rates.usd);
+  return new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 }).format(amd * rates.rub);
+}
+
 // The restaurant's menu with prices, in a dialog. `mainId` picks the menu, `title` heads it.
+// With the exchange rates loaded, the guest may also see approximate prices in dollars or roubles.
 function MenuDialog({ mainId, title, onClose }) {
   const ref = useRef(null);
   const sections = menuFor(mainId) || [];
+  const rates = useRates();
+  const [cur, setCur] = useState("amd");
+  const alt = rates && cur !== "amd";
 
   useEffect(() => {
     const d = ref.current;
@@ -71,6 +108,14 @@ function MenuDialog({ mainId, title, onClose }) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </div>
+      {rates && sections.length > 0 && (
+        <div className="branch-pick" role="group" aria-label={t("cur.label")}>
+          <span className="label">{t("cur.label")}</span>
+          {Object.entries(CURRENCIES).map(([c, sign]) => (
+            <Pill key={c} small pressed={cur === c} onClick={() => setCur(c)}>{sign}</Pill>
+          ))}
+        </div>
+      )}
       {sections.length === 0 && <p className="muted">{t("dishes.none")}</p>}
       {sections.map((s) => (
         <section key={s.title.hy} className="dish-section">
@@ -82,13 +127,22 @@ function MenuDialog({ mainId, title, onClose }) {
                   <span className="dish-name">{local(it.name)}</span>
                   {it.portion !== undefined && <span className="dish-portion">{portionText(it.portion)}</span>}
                 </span>
-                <span className="dish-price">{priceText(it.price)}</span>
+                <span className="dish-price">
+                  {priceText(it.price)}
+                  {alt && <span className="dish-alt">≈ {altPrice(it.price, cur, rates)}</span>}
+                </span>
               </li>
             ))}
           </ul>
         </section>
       ))}
       <p className="muted small dish-note">{t("dishes.note")}</p>
+      {alt && (
+        <p className="muted small">
+          {t("cur.rates", { date: new Date(rates.updatedAt).toLocaleDateString(getLang() === "ru" ? "ru-RU" : "hy-AM") })}{" "}
+          <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">{t("cur.source")}</a>
+        </p>
+      )}
     </dialog>
   );
 }
@@ -159,9 +213,25 @@ function RestaurantList({ unknown, onChoose }) {
   );
 }
 
+// The venue on an OpenStreetMap map (which carries its own credit line), from `coords` in config.mjs.
+// No link leads away from the page: the sandbox (no allow-popups) stops the map's own links,
+// which all open a new tab, while its credit text stays on show.
+function MapBox({ r }) {
+  const [lat, lon] = r.coords;
+  const bbox = [lon - 0.006, lat - 0.0035, lon + 0.006, lat + 0.0035].map((n) => n.toFixed(5)).join(",");
+  const name = local(r.name);
+  return (
+    <div className="map-box">
+      <iframe title={t("map.title", { name })} loading="lazy" sandbox="allow-scripts allow-same-origin"
+        src={"https://www.openstreetmap.org/export/embed.html?bbox=" + bbox + "&layer=mapnik&marker=" + lat + "," + lon} />
+    </div>
+  );
+}
+
 function RestaurantHead({ rid, onChoose, onBack }) {
   const r = av.restaurant(rid);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   // The same restaurant's other cities, to switch branch without going back to the list.
   const ps = av.branches(r.mainId);
   return (
@@ -182,8 +252,14 @@ function RestaurantHead({ rid, onChoose, onBack }) {
       </div>
       <div className="restaurant-head-actions">
         {menuFor(r.mainId) && <button type="button" className="btn ghost small" onClick={() => setMenuOpen(true)}>{t("dishes.open")}</button>}
+        {r.coords && (
+          <button type="button" className="btn ghost small" aria-expanded={mapOpen} onClick={() => setMapOpen((o) => !o)}>
+            {mapOpen ? t("map.hide") : t("map.open")}
+          </button>
+        )}
         <button type="button" className="btn ghost small" onClick={onBack}>{t("rest.change")}</button>
       </div>
+      {mapOpen && r.coords && <MapBox r={r} />}
       {menuOpen && <MenuDialog mainId={r.mainId} title={local(r.name)} onClose={() => setMenuOpen(false)} />}
     </div>
   );
