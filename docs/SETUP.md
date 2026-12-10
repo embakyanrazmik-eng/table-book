@@ -34,6 +34,15 @@ npm start
 
 Откройте http://localhost:3000. Сервер пишет в окне, где лежит база (`data/tablebook.db`) и отправляются ли письма. Остановить: `Ctrl+C`.
 
+**Обновить проект до последней версии** (например, на другом компьютере): остановите сервер и в папке `backend/` выполните
+
+```bash
+npm run update
+npm start
+```
+
+`npm run update` делает `git pull`, `npm install` в `backend/` и `frontend/` и собирает страницы (`npm run build` в `frontend/`).
+
 **Аккаунты персонала:**
 - добавить сотрудника или сменить ему пароль: `npm run staff -- add email пароль`;
 - убрать доступ: `npm run staff -- remove email` (аккаунт останется гостевым);

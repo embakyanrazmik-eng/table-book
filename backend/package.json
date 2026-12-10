@@ -8,7 +8,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "staff": "node --env-file-if-exists=.env staff.js",
-    "backup": "node --env-file-if-exists=.env backup.js"
+    "backup": "node --env-file-if-exists=.env backup.js",
+    "update": "git pull && npm install && npm --prefix ../frontend install && npm --prefix ../frontend run build"
   },
   "dependencies": {
     "nodemailer": "10.3.1"
