@@ -7,6 +7,7 @@ import { getLang, t } from "../lib/i18n.js";
 import * as store from "../lib/store.js";
 import { areaName, atTime, cityName, cuisineName, formatDate, guests, local, occasionLabel, restaurantName, telHref } from "../lib/ui.js";
 import Layout from "../components/Layout.jsx";
+import WeatherBadge from "../components/WeatherBadge.jsx";
 import { mount } from "../mount.jsx";
 
 const PHONE_PATTERN = "[0-9+\\(\\)\\-\\s]{6,20}";
@@ -398,6 +399,7 @@ function BookingPage() {
         <p className="eyebrow">{t("hero.eyebrow")}</p>
         <h1>{t("hero.title")}</h1>
         <p className="hero-text">{t("hero.text")}</p>
+        <WeatherBadge />
         <a className="btn hero-btn" href="#restaurants">{t("rest.title")}</a>
       </div>
     </section>

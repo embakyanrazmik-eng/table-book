@@ -603,3 +603,7 @@ table.ledger td { overflow-wrap: anywhere; }
 table.ledger tbody tr:last-child td { border-bottom: 0; }
 table.ledger td.name { font-weight: 600; }
 .ledger-status { margin: 14px 0; }
+
+/* Եղանակ */
+.hero-banner .weather { margin: -12px 0 24px; font-size: .95rem; color: rgba(255, 255, 255, .88); overflow-wrap: anywhere; }
+.booking-mode .hero-banner .weather { display: none; }
